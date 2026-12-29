@@ -190,6 +190,7 @@ function define(): any {
     async _onRender(context: object, options: object): Promise<void> {
       await super._onRender(context, options);
       this.#unsubscribe ??= onStoreChange(() => void this.render());
+      this.watch();
       const root = this.element as HTMLFormElement;
       root.querySelectorAll('[data-save]').forEach((input) => input.addEventListener('change', () => void this.saveForm()));
       // The picker reports every key typed: wait until the path is complete.
@@ -208,8 +209,24 @@ function define(): any {
       super._onClose(options);
       this.#unsubscribe?.();
       this.#unsubscribe = null;
+      this.#hooks.forEach(([name, id]) => Hooks.off(name, id));
+      this.#hooks = [];
+      clearTimeout(this.#soon);
       this.#resize?.disconnect();
       this.#resize = null;
+    }
+
+    #hooks: [string, number][] = [];
+    #soon = 0;
+
+    /** Keeps the preview up to date with the game, as the page in OBS is. */
+    watch(): void {
+      if (this.#hooks.length) return;
+      const later = (): void => {
+        clearTimeout(this.#soon);
+        this.#soon = window.setTimeout(() => { if (this.rendered) void this.preview(); }, 300);
+      };
+      for (const name of ['updateActor', 'createChatMessage', 'deleteChatMessage', 'updateCombat', 'deleteCombat']) this.#hooks.push([name, Hooks.on(name, later)]);
     }
 
     filter(): void {

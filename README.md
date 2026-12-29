@@ -1,39 +1,148 @@
-# Showrunner for OBS
+<p align="center">
+  <a href="https://github.com/therealsega87/showrunner/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/therealsega87/showrunner/total?style=flat-square&label=downloads"></a>
+  <a href="https://github.com/therealsega87/showrunner/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/therealsega87/showrunner?style=flat-square&label=release"></a>
+  <img alt="Foundry VTT 14" src="https://img.shields.io/badge/Foundry%20VTT-14-orange?style=flat-square">
+  <img alt="OBS Studio 28 or later" src="https://img.shields.io/badge/OBS%20Studio-28%2B-302E31?style=flat-square&logo=obsstudio&logoColor=white">
+  <img alt="Any game system" src="https://img.shields.io/badge/system-any-red?style=flat-square">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square"></a>
+  <br>
+  <a href="https://ko-fi.com/therealsega"><img alt="Support me on Ko-fi" src="https://img.shields.io/badge/Ko--fi-support%20me-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white"></a>
+  <a href="https://discord.com/users/688483231531532323"><img alt="Discord: therealsega87" src="https://img.shields.io/badge/Discord-therealsega87-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
+</p>
 
-Pick the game data you want on screen, place it freely in OBS, and direct your show from Foundry VTT.
+# 🎬 Showrunner for OBS
 
-**Early development version (0.3.0).**
+**Your game, ready for the stream.** Showrunner puts portraits, hit points and chat on screen, keeps the map clean, and moves the camera while you run the game.
 
-What works: overlays (character stats, avatars, chat, turn order, text) on a transparent page for OBS at `/stream?showrunner`, the crop values of each one, and a map page without the Foundry interface.
+Choose what your audience sees in Foundry VTT, press one button, and find every piece in OBS, already cropped.
 
-- **Avatars:** choose any folder in the Showrunner window. The module looks for `name_obs` with any image extension. Case, accents and spaces do not matter.
-- **Game View:** in the module settings choose the Observer User (a player, not a GM) and hide the Foundry interface on its page.
-- **Send to OBS:** in OBS enable Tools > WebSocket Server Settings, paste the password once in OBS Connection, then one button creates and updates every crop.
-- **Game Camera:** the observer's map follows tokens, the party or the active turn. Open it from the token controls or from the token menu.
+<p align="center">
+  <img alt="The party walks from one room of a crypt to the next and the camera follows. Cards with portrait, hit points and Armor Class are at the bottom, with the chat and the turn order on the right. Krusk is hit and his bar drops." src="media/stream.webp" width="100%">
+</p>
 
-- **Shared Images:** images shown to the players appear on the observer's page at the position and size you choose.
+🎥 **[What it does](#-overlays-of-your-own)** · 📦 **[Install](#-installation)** · 🚀 **[Your first scene](#-your-first-scene)** · 🆕 **[Changelog](CHANGELOG.md)**
 
-## Installation
+> [!NOTE]
+> **This is an early version.** Try it before a live session, and keep a copy of your OBS scenes.
 
-In Foundry open **Add-on Modules**, click **Install Module** and paste this manifest URL:
+## 🃏 Overlays of your own
+
+<p align="center">
+  <img alt="The Showrunner window: the list of overlays on the left, the preview of the page and the crop values in the middle, the options of the chosen overlay on the right" src="media/overlays.webp" width="100%">
+</p>
+
+The page starts empty. You add only what you want on screen.
+
+- **One click for the whole party.** Avatar, HP Bar and Armor Class make a piece for every player's character.
+- **Or build a card.** Put portrait, name, hit points, abilities, spell slots and conditions together, in the order you like.
+- **Chat, turn order and text** are overlays too. Whispers and secret rolls never reach the stream.
+- **Your own portraits.** Choose a folder: Showrunner finds `akra_obs.webp` for Akra, whatever the image type, the case or the accents.
+- **Nothing jumps around.** Adding or removing an overlay never moves the others, so the crops you made in OBS stay right.
+
+## 📡 One button to OBS
+
+**Send to OBS** creates the browser sources and one crop for each piece. There is no script to install: it uses the WebSocket server that comes with OBS.
+
+- **Arrange the pieces in OBS as you like.** When you send again, only the crop changes: position, size and effects stay as you left them.
+- **It recognizes the crops you already made**, and adds only the missing ones.
+- **Nothing is ever deleted**, and only the scenes you sent to are touched.
+
+## 🎥 A camera that follows the game
+
+<p align="center">
+  <img alt="At every turn the camera glides to the character who is acting" src="media/camera.webp" width="100%">
+</p>
+
+The GM decides who the camera follows. Only the page in OBS moves: you and your players keep your own view.
+
+<img align="right" alt="The menu of a token, with the camera button open: follow only this token, the party or the active turn" src="media/token-menu.webp" width="400">
+
+- **Follow** the tokens you choose, the whole party or the active turn. The camera button is in the token's menu.
+- **Move** smoothly all the time, only when the subject leaves the middle of the screen, or with a cut.
+- **Frame** with a fixed zoom, or let the camera widen and tighten to keep everyone in.
+- **Make room for your overlays** by placing the subject off center.
+- **No spoilers.** The camera never goes to a token your audience can't see.
+
+<br clear="right">
+
+<details>
+<summary>See all the camera options</summary>
+<p align="center"><img alt="The Game Camera window: subject, movement and framing" src="media/camera-window.webp" width="380"></p>
+</details>
+
+## 🧹 A clean map
+
+Choose the user OBS logs in with, and Foundry's interface disappears from that page alone. The map and full-screen effects stay.
+
+| What a player sees | What goes on stream |
+|:---:|:---:|
+| <img alt="The map with Foundry's buttons, hotbar and player list around it" src="media/game-before.webp"> | <img alt="The same map without any interface" src="media/game-after.webp"> |
+
+## 🖼️ Show a picture to everyone
+
+<p align="center">
+  <img alt="An old parchment map appears over the dungeon, without a window around it" src="media/shared-image.webp" width="100%">
+</p>
+
+<img align="right" alt="The Shared Images window, with a box to drag for the position and the numbers in pixels" src="media/images-window.webp" width="300">
+
+Show an image to your players as you always do. It appears on stream too, without Foundry's window.
+
+- **Put it where you want**: drag the box, or type the position and the size in pixels.
+- **It leaves with you.** Close your window and it fades from the stream. You can also set a time, or press **Hide Now**.
+- **Try it first.** **Test on Stream** shows a sample in OBS, and your players see nothing.
+
+<br clear="right">
+
+## 📦 Installation
+
+In Foundry, open **Add-on Modules**, click **Install Module** and paste this manifest URL:
 
 ```
 https://github.com/therealsega87/showrunner/releases/latest/download/module.json
 ```
 
-After every update, everyone at the table reloads with **Ctrl+F5**.
+After every update, everyone at the table reloads with **Ctrl+F5**, and you press **Reload Foundry Pages in OBS** in the **OBS Connection** window.
 
-## Development
+## 🚀 Your first scene
 
-- Foundry VTT 14, any system. D&D 5e has a full catalogue, other systems use token bars and data paths.
-- `npm ci`, `npm test`, `npm run deploy`
+1. **Make a user for OBS.** Create a player, for example "OBS", and give it **Observer** permission on the characters. Don't use a GM.
+2. **Tell Showrunner.** In the module settings choose it as **Observer User** and check **Hide Foundry Interface**.
+3. **Add the overlays.** Click the clapperboard in the token controls, then **Avatar**, **HP Bar**, **Armor Class** or **Chat Log**.
+4. **Connect OBS**, the first time only. In OBS open **Tools > WebSocket Server Settings**, enable the server and copy the password. In Showrunner click **Send to OBS**, paste it, connect and choose the scene.
+5. **Log in from OBS.** Right-click a Foundry source, choose **Interact** and join as the OBS user. Then press **Reload Foundry Pages in OBS**.
+6. **Start the camera** from the menu of a token, or with the video button in the token controls.
 
-### Releases
+## 🧩 Requirements
 
-1. Set the same version in `module.json` and `package.json`, and add it to `CHANGELOG.md`.
-2. On GitHub publish a release with the tag `v` + that version, for example `v0.3.0`. The workflow tests the code, builds it and attaches `module.json` and `module.zip`.
-3. A tag such as `v0.4.0-dev.1`, published as a pre-release, makes **Showrunner DEV**: a separate module that installs next to the stable one. Turn on only one of the two in a world.
+| What you need | Version |
+|---|---|
+| Foundry VTT | 14 |
+| OBS Studio | 28 or later |
+| Game system | Any. D&D 5e has the full list of stats; the others use token bars and data paths |
 
-## License
+No other module is needed.
 
-Released under the [MIT License](LICENSE). Showrunner is an independent project, not affiliated with the OBS Project.
+**Good to know**
+
+- Open Foundry from `localhost` on the computer where OBS runs. From other addresses the browser may block the connection to OBS.
+- All the crops have the same name in the OBS list, because they are copies of one source. OBS doesn't allow different names.
+- The chat overlay shows a roll at once, even while 3D dice are still rolling on the map.
+- If another module leaves something on the clean map, write its CSS selector in **Also Hide**.
+- After a restart of Foundry, log in again from OBS.
+
+## 🐛 Bugs and ideas
+
+Open an [issue on GitHub](https://github.com/therealsega87/showrunner/issues), or write to me on [Discord](https://discord.com/users/688483231531532323): **therealsega87**. Tell me your versions of Foundry and OBS, what you did and what you saw.
+
+## ☕ Support
+
+Showrunner is free. If it makes your stream easier, you can [buy me a coffee on Ko-fi](https://ko-fi.com/therealsega).
+
+## 📄 Credits and license
+
+Showrunner is an independent project, not affiliated with the OBS Project or Foundry Gaming.
+
+The previews use token art by [Forgotten Adventures](https://www.forgotten-adventures.net/) included with the dnd5e system. The first one shows the real map and overlays, laid out for this page as you would in OBS.
+
+Released under the [MIT License](LICENSE). To build the module or publish a version, see [DEVELOPMENT.md](DEVELOPMENT.md).

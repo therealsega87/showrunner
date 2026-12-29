@@ -26,6 +26,10 @@ export function startGameView(): void {
   onStoreChange(() => { apply(); cursors(); });
   Hooks.on('canvasReady', cursors);
   apply();
+  // The pointer may have been left on the page after logging in: tokens passing under it would show name, bars and path.
+  Hooks.on('hoverToken', (token: any, hovered: boolean) => {
+    if (on && hovered) token._onHoverOut(new PointerEvent('pointerout'), { updateLegend: false });
+  });
   // Foundry selects a player's tokens on its own. Left alone, the border is on air and only those tokens give vision.
   Hooks.on('controlToken', (token: any, controlled: boolean) => {
     if (on && controlled) setTimeout(() => { if (!token.destroyed) token.release(); }, 0);

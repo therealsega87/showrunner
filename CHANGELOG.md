@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- Tokens passing under a pointer left on the observer's page no longer show their name, bars and path on stream.
+- The preview in the Showrunner window follows the game: hit points, chat and turns.
+
 ## 0.3.0
 
 - **Shared Images:** what you show to the players appears on the observer's page too, where you want it: position and size in pixels, or by dragging a box. Without Foundry's window, with a fade.
