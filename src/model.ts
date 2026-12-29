@@ -268,3 +268,24 @@ export function matchAvatars(actors: { id: string; name: string }[], files: stri
 export function cleanAvatars(raw: unknown): Record<string, string> {
   return Object.fromEntries(Object.entries(isObject(raw) ? raw : {}).filter((e): e is [string, string] => typeof e[1] === 'string' && !!e[1]));
 }
+
+/** Where the images the GM shows to the players appear on the observer's page. Pixels of a 1920x1080 page. */
+export interface SharedImages extends Rect {
+  on: boolean;
+  caption: boolean;
+  /** 0: it stays until it is hidden. */
+  seconds: number;
+  /** Closing the GM's own window hides it from the stream. */
+  withWindow: boolean;
+}
+
+export function cleanImages(raw: unknown): SharedImages {
+  const v = isObject(raw) ? raw : {};
+  const width = whole(v.width, 50, PAGE.width, 1000);
+  const height = whole(v.height, 50, PAGE.height, 800);
+  return {
+    on: v.on !== false, caption: v.caption === true, withWindow: v.withWindow !== false, seconds: whole(v.seconds, 0, 600, 0), width, height,
+    x: whole(v.x, 0, PAGE.width - width, Math.round((PAGE.width - width) / 2)),
+    y: whole(v.y, 0, PAGE.height - height, Math.round((PAGE.height - height) / 2)),
+  };
+}

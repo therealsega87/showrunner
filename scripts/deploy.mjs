@@ -22,7 +22,7 @@ if (build.status !== 0) {
 
 const target = join(modules, 'showrunner');
 mkdirSync(target, { recursive: true });
-for (const entry of ['dist', 'templates', 'styles', 'lang', 'module.json', 'README.md', 'CHANGELOG.md']) {
+for (const entry of ['dist', 'templates', 'styles', 'lang', 'module.json', 'LICENSE', 'README.md', 'CHANGELOG.md']) {
   cpSync(join(root, entry), join(target, entry), { recursive: true });
 }
 console.log(`Copied to ${target}`);

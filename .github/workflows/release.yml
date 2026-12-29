@@ -1,0 +1,57 @@
+name: Test and release
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Test
+        run: npm test
+
+  release:
+    # The "dev" release only holds the latest DEV build (see below): publishing it builds nothing.
+    if: github.event_name == 'release' && github.event.release.tag_name != 'dev'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci
+
+      # Makes module.json and module.zip. A tag like v0.4.0-dev.1 makes Showrunner DEV: a separate module
+      # (id showrunner-dev) that installs next to the stable one without replacing it.
+      - name: Build the package
+        run: bash scripts/package.sh "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY"
+
+      - name: Attach module.json and module.zip to the release
+        run: gh release upload "$GITHUB_REF_NAME" module.json module.zip --clobber
+
+      # The DEV manifest always points here, so Foundry finds the updates.
+      - name: Copy the DEV build to the "dev" release
+        if: contains(github.ref_name, '-dev.')
+        run: |
+          gh release view dev > /dev/null 2>&1 || gh release create dev --prerelease --target "$GITHUB_SHA" \
+            --title "Showrunner DEV (latest build)" --notes "Holds the latest Showrunner DEV build. For testing only: turn on either Showrunner or Showrunner DEV in a world, not both."
+          gh release upload dev module.json module.zip --clobber

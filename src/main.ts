@@ -1,8 +1,10 @@
 import { addTokenMenu, openCamera, registerCameraMenu } from './apps/camera.js';
+import { openImages, registerImagesMenu } from './apps/images.js';
 import { openPieces, registerMenu } from './apps/pieces.js';
 import { scanAvatars } from './avatar.js';
 import { startCamera } from './camera.js';
 import { startGameView } from './game-view.js';
+import { followImageWindows, startSharedImages } from './shared-images.js';
 import { MODULE_ID, moveOldSettings, readLayout, registerStore } from './store.js';
 import { isOurPage, startStreamPage } from './stream-page.js';
 
@@ -10,8 +12,9 @@ export function init(): void {
   registerStore();
   registerMenu();
   registerCameraMenu();
+  registerImagesMenu();
   const module = game.modules?.get(MODULE_ID);
-  if (module) module.api = { openPieces, openCamera, readLayout };
+  if (module) module.api = { openPieces, openCamera, openImages, readLayout };
 }
 
 /** Foundry never fires "ready" on /stream, only "streamReady". */
@@ -26,8 +29,12 @@ export function setup(): void {
   startCamera();
 }
 
-/** One GM is enough. */
 export async function ready(): Promise<void> {
+  if (game.view === 'game') {
+    startSharedImages();
+    if (game.user.isGM) followImageWindows();
+  }
+  // One GM is enough for these.
   if (!game.users.activeGM?.isSelf) return;
   try {
     await moveOldSettings();

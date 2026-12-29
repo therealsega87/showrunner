@@ -2,7 +2,7 @@
   "id": "showrunner",
   "title": "Showrunner for OBS",
   "description": "Pick the game data you want on screen, place it freely in OBS, and direct your show from Foundry. Early development version.",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14.371"
@@ -14,9 +14,12 @@
     }
   ],
   "url": "https://github.com/therealsega87/showrunner",
+  "manifest": "https://github.com/therealsega87/showrunner/releases/latest/download/module.json",
+  "download": "https://github.com/therealsega87/showrunner/releases/download/v0.3.0/module.zip",
   "bugs": "https://github.com/therealsega87/showrunner/issues",
   "readme": "https://github.com/therealsega87/showrunner/blob/main/README.md",
   "changelog": "https://github.com/therealsega87/showrunner/blob/main/CHANGELOG.md",
+  "license": "LICENSE",
   "esmodules": [
     "dist/main.js"
   ],

@@ -1,5 +1,5 @@
 import { cleanCamera, type Camera } from './camera-model.js';
-import { arrange, cleanAvatars, cleanFolder, cleanPage, cleanPlaces, isObject, emptyPage, type Layout, type PageData, type Rect } from './model.js';
+import { arrange, cleanAvatars, cleanFolder, cleanImages, cleanPage, cleanPlaces, isObject, emptyPage, type Layout, type PageData, type Rect, type SharedImages } from './model.js';
 
 export const MODULE_ID = 'showrunner';
 export const DEFAULT_FOLDER = 'showrunner-avatars';
@@ -20,6 +20,8 @@ export function registerStore(): void {
   register('camera', { type: Object, default: cleanCamera(null) });
   register('avatarFolder', { type: String, default: DEFAULT_FOLDER });
   register('avatars', { type: Object, default: {} });
+  register('images', { type: Object, default: {} });
+  register('imageStop', { type: Object, default: {} });
   register('sent', { type: Object, default: {} });
   // Only in this browser: the password never reaches the server or the other users.
   register('obs', { scope: 'client', type: Object, default: {} });
@@ -89,6 +91,18 @@ export const writeAvatarFolder = (folder: string): Promise<unknown> => set('avat
 export async function writeAvatars(avatars: Record<string, string>): Promise<void> {
   if (JSON.stringify(readAvatars()) !== JSON.stringify(avatars)) await set('avatars', avatars);
 }
+
+export const readImages = (): SharedImages => cleanImages(get('images'));
+export const writeImages = (images: SharedImages): Promise<unknown> => set('images', cleanImages(images));
+
+/** The GM's request to hide an image. src null: whatever is shown. */
+export interface ImageStop { src: string | null; at: number }
+export function readImageStop(): ImageStop {
+  const raw = get('imageStop');
+  const s = isObject(raw) ? raw : {};
+  return { src: typeof s.src === 'string' ? s.src : null, at: Number(s.at) || 0 };
+}
+export const stopImage = (src: string | null): Promise<unknown> => set('imageStop', { src, at: Date.now() });
 
 /** Keeps the choice made in 0.1.0, whose Game View box is now in the settings. */
 export async function moveOldSettings(): Promise<void> {

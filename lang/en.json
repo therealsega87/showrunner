@@ -242,6 +242,24 @@
         "other": "OBS could not finish: {text}"
       },
       "Elsewhere": "The Foundry source in OBS opens {there}, but this Foundry is at {here}. If they are two different games, change the address in OBS."
+    },
+    "Images": {
+      "Title": "Shared Images",
+      "Open": "Open Shared Images",
+      "Hint": "Choose where the images you show to the players appear on the observer's page.",
+      "On": "Show on stream the images shown to the players",
+      "Place": "Position",
+      "PlaceHint": "In pixels, on a 1920 x 1080 page. Drag the box to move it and its corner to resize it. The image keeps its proportions inside it.",
+      "X": "Left (X)",
+      "Y": "Top (Y)",
+      "Width": "Width",
+      "Height": "Height",
+      "Caption": "Show title and caption",
+      "WithWindow": "Hide it when I close my image window",
+      "Seconds": "Hide after (seconds, 0 = never)",
+      "Test": "Test on Stream",
+      "Hide": "Hide Now",
+      "NoObserver": "The observer is not connected."
     }
   }
 }

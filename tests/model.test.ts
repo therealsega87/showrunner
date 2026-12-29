@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addBlock, arrange, cleanFolder, cleanPage, createBlock, cropList, cropOf, emptyPage, freePlaces, matchAvatars, overlaps, PAGE, unusedPlaces, type Block, type PageData } from '../src/model.js';
+import { addBlock, arrange, cleanFolder, cleanImages, cleanPage, createBlock, cropList, cropOf, emptyPage, freePlaces, matchAvatars, overlaps, PAGE, unusedPlaces, type Block, type PageData } from '../src/model.js';
 import { isPublic } from '../src/secrets.js';
 
 const data = (id: string, actors: string[], width = 240, height = 200): Block => ({ ...createBlock('data', id, id), actors, width, height });
@@ -131,4 +131,9 @@ it('gives back the places of removed pieces only when asked', () => {
   const { data: after } = arrange({ ...before.data, blocks: [data('a', ['1'])] });
   expect(unusedPlaces(after).sort()).toEqual(['a:2', 'old:1']);
   expect(Object.keys(freePlaces(after).places)).toEqual(['a:1']);
+});
+
+it('keeps shared images inside the page', () => {
+  expect(cleanImages(null)).toMatchObject({ on: true, x: 460, y: 140, width: 1000, height: 800, seconds: 0, withWindow: true });
+  expect(cleanImages({ x: 5000, y: -4, width: '600', height: 9999 })).toMatchObject({ x: 1320, y: 0, width: 600, height: 1080 });
 });

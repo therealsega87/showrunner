@@ -1,5 +1,6 @@
 import { avatarFolderFound, party, scanAvatars } from '../avatar.js';
 import { openCamera, openSettings } from './camera.js';
+import { openImages } from './images.js';
 import { openObs, pageUrl, sendToObs } from './obs.js';
 import { addBlock, createBlock, cropList, cropOf, freePlaces, KINDS, unusedPlaces, type Block, type BlockKind, type Layout, type PageData, type Piece } from '../model.js';
 import { renderPiece, showLastMessages } from '../render.js';
@@ -57,6 +58,7 @@ function define(): any {
         sendObs: () => sendToObs(),
         openObs: () => openObs(),
         camera: () => openCamera(),
+        images: () => openImages(),
         settings: () => openSettings(),
       },
     };

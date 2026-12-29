@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- **Shared Images:** what you show to the players appears on the observer's page too, where you want it: position and size in pixels, or by dragging a box. Without Foundry's window, with a fade.
+- It goes away when you close your own window, after some seconds, or with Hide Now. A test shows a sample only on stream.
+
 ## 0.2.1 (internal test)
 
 Full code review.
