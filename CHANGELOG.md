@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.1 (internal test)
+
+Full code review.
+
+- Camera: an error can no longer stop the whole map in OBS.
+- Camera: a fight left open on another scene no longer freezes it, a failed level change is not tried again at every frame, and big worlds no longer slow it down.
+- Camera: the window names the characters the observer has no permission on.
+- Send to OBS: remembers its scenes for each world, so two campaigns sharing one OBS do not change each other's crops.
+- Send to OBS: finds crops inside groups and from more than one source instead of making them twice, and warns when the source opens another Foundry.
+- Avatars stay on air when the folder cannot be read for a moment.
+- Free Unused Space gives back the room kept for removed overlays.
+- Opening a window twice no longer makes two copies. The preview follows the window size and shows the newest messages.
+- The chat stays on the newest message when pictures load late.
+
 ## 0.2.0 (internal test)
 
 - Game Camera: the observer's map follows chosen tokens, the party or the active turn, with movement and framing options. Also on the token menu.

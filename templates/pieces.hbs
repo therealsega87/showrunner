@@ -11,6 +11,7 @@
       {{#each blocks}}
       <a class="sr-row {{#if active}}active{{/if}}" data-action="select" data-id="{{id}}"><i class="fa-solid {{icon}}"></i> <span>{{name}}</span> <small>{{count}}</small></a>
       {{else}}<p class="hint">{{localize "SHOWRUNNER.Pieces.None"}}</p>{{/each}}
+      {{#if unused}}<button type="button" data-action="free"><i class="fa-solid fa-broom"></i> {{localize "SHOWRUNNER.Pieces.Free"}} ({{unused}})</button>{{/if}}
     </fieldset>
     <fieldset>
       <legend>{{localize "SHOWRUNNER.Avatar.Title"}}</legend>

@@ -73,6 +73,13 @@ function renderData(element: HTMLElement, piece: Piece, refresh: number): void {
   }
 }
 
+/** Shows the newest messages. Pictures arrive later and push the text down, so it checks again after each one. */
+export function showLastMessages(chat: HTMLElement): void {
+  const down = (): void => { chat.scrollTop = chat.scrollHeight; };
+  down();
+  chat.querySelectorAll('img').forEach((img) => { if (!img.complete) img.addEventListener('load', down, { once: true }); });
+}
+
 /** Brings a drawn data piece up to date without rebuilding it, so bars slide and images do not blink. */
 export function patchData(old: HTMLElement, next: HTMLElement): boolean {
   const before = [...old.children] as HTMLElement[];

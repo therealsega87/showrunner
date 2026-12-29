@@ -1,5 +1,5 @@
 import { type Piece } from './model.js';
-import { patchData, renderPiece } from './render.js';
+import { patchData, renderPiece, showLastMessages } from './render.js';
 import { onStoreChange, readAvatars, readLayout } from './store.js';
 
 /** /stream?showrunner is ours. A plain /stream stays Foundry's, so other modules keep working. */
@@ -61,7 +61,7 @@ export function startStreamPage(): void {
         if (old && same && piece.block.kind === 'data' && patchData(old, next)) continue;
         if (old) old.replaceWith(next);
         else host.append(next);
-        if (piece.block.kind === 'chat') next.scrollTop = next.scrollHeight;
+        if (piece.block.kind === 'chat') showLastMessages(next);
       }
     } catch (error) {
       console.error('Showrunner | The page could not be updated', error);
@@ -80,7 +80,9 @@ export function startStreamPage(): void {
   /** An unlinked token has its own actor: it must not repaint the original character. */
   const markActor = (actor: any): void => { if (actor?.documentName === 'Actor' && !actor.isToken) mark(actor.id); };
 
-  Hooks.on('updateActor', markActor);
+  for (const name of ['createActor', 'updateActor', 'deleteActor']) Hooks.on(name, markActor);
+  // The player's name can be on a piece, and it changes with the user or with the character assigned to it.
+  Hooks.on('updateUser', () => { for (const { actorId } of readLayout().pieces) mark(actorId ?? undefined); });
   for (const action of ['create', 'update', 'delete']) {
     Hooks.on(`${action}Item`, (item: any) => markActor(item.actor));
     Hooks.on(`${action}ActiveEffect`, (effect: any) => markActor(effect.parent?.documentName === 'Item' ? effect.parent.actor : effect.parent));

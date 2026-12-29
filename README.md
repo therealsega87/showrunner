@@ -2,7 +2,7 @@
 
 Pick the game data you want on screen, place it freely in OBS, and direct your show from Foundry VTT.
 
-**Early development version (0.2.0). Internal test, not published.**
+**Early development version (0.2.1). Internal test, not published.**
 
 What works: overlays (character stats, avatars, chat, turn order, text) on a transparent page for OBS at `/stream?showrunner`, the crop values of each one, and a map page without the Foundry interface.
 

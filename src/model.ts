@@ -160,6 +160,18 @@ export function addBlock(data: PageData, block: Block): PageData {
   return { ...data, blocks: [...data.blocks, added] };
 }
 
+/** Places kept for pieces that are no longer on the page. */
+export function unusedPlaces(data: PageData): string[] {
+  const active = new Set(data.blocks.flatMap((block) => owners(block).map((actorId) => pieceKey(block.id, actorId))));
+  return Object.keys(data.places).filter((key) => !active.has(key));
+}
+
+/** Gives those places back. Only the GM knows that their crops are gone from OBS. */
+export function freePlaces(data: PageData): PageData {
+  const unused = new Set(unusedPlaces(data));
+  return { ...data, places: Object.fromEntries(Object.entries(data.places).filter(([key]) => !unused.has(key))) };
+}
+
 /** The four numbers OBS asks for in Edit Transform. */
 export const cropOf = (r: Rect): { left: number; top: number; right: number; bottom: number } => ({
   left: r.x, top: r.y, right: PAGE.width - r.x - r.width, bottom: PAGE.height - r.y - r.height,

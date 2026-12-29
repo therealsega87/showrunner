@@ -1,5 +1,6 @@
 <div class="sr-camera-body">
   {{#if user}}<p class="hint">{{localize "SHOWRUNNER.Camera.Observer"}} <strong>{{user}}</strong> ({{#if online}}{{localize "SHOWRUNNER.Camera.Online"}}{{else}}{{localize "SHOWRUNNER.Camera.Offline"}}{{/if}})</p>
+  {{#if blind}}<p class="notification warning">{{localize "SHOWRUNNER.Camera.Blind"}} <strong>{{blind}}</strong></p>{{/if}}
   {{else}}<p class="notification warning">{{localize "SHOWRUNNER.Camera.NoObserver"}}</p>
   <button type="button" data-action="settings"><i class="fa-solid fa-gear"></i> {{localize "SHOWRUNNER.OpenSettings"}}</button>{{/if}}
   <fieldset>

@@ -31,7 +31,9 @@
       "Delete": "Delete Overlay",
       "DeleteText": "Delete \"{name}\"? Its crops in OBS will be empty.",
       "CopyLink": "Copy Overlay URL",
-      "Refresh": "Refresh Overlays"
+      "Refresh": "Refresh Overlays",
+      "Free": "Free Unused Space",
+      "FreeText": "Give back the space kept for removed overlays? Do it after deleting their old crops in OBS, or those crops may show something else."
     },
     "Game": {
       "Title": "Game View",
@@ -211,7 +213,8 @@
         "Turn": "Follow Active Turn",
         "Stop": "Stop Camera",
         "Open": "Camera Options"
-      }
+      },
+      "Blind": "The observer has no permission on:"
     },
     "Obs": {
       "Title": "OBS Connection",
@@ -228,7 +231,7 @@
       "Scene": "Scene",
       "NewScene": "{name} (new scene)",
       "Map": "Add the game map if the scene has none",
-      "Safe": "Nothing is ever deleted in OBS. Crops already in other scenes are updated too.",
+      "Safe": "Nothing is ever deleted in OBS. Only this scene and the ones this world already sent to are changed.",
       "Reload": "Reload Foundry Pages in OBS",
       "Reloaded": "Pages reloaded in OBS: {count}.",
       "Done": "OBS scene \"{scene}\": {created} added, {updated} updated, {kept} unchanged.",
@@ -237,7 +240,8 @@
         "password": "OBS refused the password.",
         "lost": "OBS stopped answering before the end. Send again.",
         "other": "OBS could not finish: {text}"
-      }
+      },
+      "Elsewhere": "The Foundry source in OBS opens {there}, but this Foundry is at {here}. If they are two different games, change the address in OBS."
     }
   }
 }

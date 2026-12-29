@@ -61,17 +61,28 @@ export async function writePage(data: PageData): Promise<Layout> {
   return layout;
 }
 
-export interface ObsSettings { address: string; password: string; scene: string; map: boolean; ready: boolean }
+export interface ObsSettings { address: string; password: string; map: boolean }
 export function readObs(): ObsSettings {
   const raw = get('obs');
   const o = isObject(raw) ? raw : {};
   const text = (v: unknown, fallback = ''): string => (typeof v === 'string' && v ? v : fallback);
-  return { address: text(o.address, '127.0.0.1:4455'), password: text(o.password), scene: text(o.scene), map: o.map !== false, ready: o.ready === true };
+  return { address: text(o.address, '127.0.0.1:4455'), password: text(o.password), map: o.map !== false };
 }
 export const writeObs = (obs: ObsSettings): Promise<unknown> => set('obs', obs);
-/** Where the pieces were when they were last sent to OBS. */
-export const readSent = (): Record<string, Rect> => cleanPlaces(get('sent'));
-export const writeSent = (places: Record<string, Rect>): Promise<unknown> => set('sent', places);
+
+/** What this world last sent to OBS. In the world, because two campaigns may share the same OBS. */
+export interface Sent {
+  /** Where the pieces were. */
+  places: Record<string, Rect>;
+  /** The scenes this world may touch, the last one used first. */
+  scenes: string[];
+}
+export function readSent(): Sent {
+  const raw = get('sent');
+  const s = isObject(raw) ? raw : {};
+  return { places: cleanPlaces(s.places), scenes: Array.isArray(s.scenes) ? s.scenes.filter((n): n is string => typeof n === 'string') : [] };
+}
+export const writeSent = (sent: Sent): Promise<unknown> => set('sent', sent);
 
 export const writeCamera = (camera: Camera): Promise<unknown> => set('camera', cleanCamera(camera));
 export const writeAvatarFolder = (folder: string): Promise<unknown> => set('avatarFolder', cleanFolder(folder) || DEFAULT_FOLDER);

@@ -1,11 +1,14 @@
 import { avatarFolderFound, party, scanAvatars } from '../avatar.js';
 import { openCamera, openSettings } from './camera.js';
 import { openObs, pageUrl, sendToObs } from './obs.js';
-import { addBlock, createBlock, cropList, cropOf, KINDS, type Block, type BlockKind, type Layout, type PageData, type Piece } from '../model.js';
-import { renderPiece } from '../render.js';
-import { MODULE_ID, onStoreChange, observer, readAvatarFolder, readAvatars, readHiding, readLayout, writeAvatarFolder, writePage } from '../store.js';
+import { addBlock, createBlock, cropList, cropOf, freePlaces, KINDS, unusedPlaces, type Block, type BlockKind, type Layout, type PageData, type Piece } from '../model.js';
+import { renderPiece, showLastMessages } from '../render.js';
+import { MODULE_ID, onStoreChange, observer, readAvatarFolder, readAvatars, readHiding, readLayout, writeAvatarFolder, writeAvatars, writePage } from '../store.js';
 import { PATH_PREFIX, t } from '../systems/adapter.js';
 import { adapter } from '../systems/index.js';
+import { openWindow } from './single.js';
+
+const ID = 'showrunner-pieces';
 
 const ICONS: Record<BlockKind, string> = { data: 'fa-user', chat: 'fa-comments', turns: 'fa-list-ol', text: 'fa-font' };
 const FONTS = ['Signika', 'Modesto Condensed', 'Amiri', 'Bruno Ace'];
@@ -17,7 +20,6 @@ const PRESETS = [
   { id: 'ac', icon: 'fa-shield-halved', fields: ['ac'], width: 120, height: 80 },
 ] as const;
 
-let app: any = null;
 let PiecesApp: any = null;
 
 function define(): any {
@@ -25,7 +27,7 @@ function define(): any {
 
   return class extends HandlebarsApplicationMixin(ApplicationV2) {
     static DEFAULT_OPTIONS = {
-      id: 'showrunner-pieces', tag: 'form', classes: ['showrunner', 'standard-form'],
+      id: ID, tag: 'form', classes: ['showrunner', 'standard-form'],
       window: { title: 'SHOWRUNNER.Pieces.Title', icon: 'fa-solid fa-clapperboard', resizable: true },
       position: { width: 1240, height: 760 },
       actions: {
@@ -51,6 +53,7 @@ function define(): any {
         copyLink(this: any) { return copy(pageUrl('stream')); },
         copyCrops(this: any) { return copy(cropList(this.layout.pieces.filter((p: Piece) => p.block.id === this.selected))); },
         copyAllCrops(this: any) { return copy(cropList(this.layout.pieces)); },
+        async free(this: any) { if (await this.confirm('Free')) return this.change((data: PageData) => { data.places = freePlaces(data).places; }); },
         sendObs: () => sendToObs(),
         openObs: () => openObs(),
         camera: () => openCamera(),
@@ -64,6 +67,13 @@ function define(): any {
     search = '';
     layout: Layout = readLayout();
     #unsubscribe: (() => void) | null = null;
+    #resize: ResizeObserver | null = null;
+
+    constructor(options?: object) {
+      const open = openWindow(ID);
+      if (open) return open;
+      super(options);
+    }
 
     get block(): Block | undefined { return this.layout.data.blocks.find((b: Block) => b.id === this.selected); }
 
@@ -99,8 +109,11 @@ function define(): any {
 
     async add(kind: BlockKind, extra: Partial<Block> = {}): Promise<void> {
       const block = { ...createBlock(kind, foundry.utils.randomID(), t(`Kind.${kind}`)), ...extra };
-      this.selected = block.id;
-      await this.change((data) => { data.blocks = addBlock(data, block).blocks; });
+      await this.change((data) => {
+        data.blocks = addBlock(data, block).blocks;
+        // Not before its turn: a window drawn in between would not find it and select the first one.
+        this.selected = block.id;
+      });
     }
 
     async refreshAll(): Promise<void> {
@@ -118,13 +131,16 @@ function define(): any {
     async removeSelected(): Promise<void> {
       const block = this.block;
       if (!block) return;
-      const yes = await DialogV2.confirm({
-        window: { title: 'SHOWRUNNER.Pieces.Delete' },
-        content: `<p>${game.i18n.format('SHOWRUNNER.Pieces.DeleteText', { name: foundry.utils.escapeHTML(block.name) })}</p>`,
-      });
-      if (!yes) return;
+      if (!await this.confirm('Delete', block.name)) return;
       this.selected = null;
       await this.change((data) => { data.blocks = data.blocks.filter((b) => b.id !== block.id); });
+    }
+
+    confirm(key: string, name = ''): Promise<boolean> {
+      return DialogV2.confirm({
+        window: { title: `SHOWRUNNER.Pieces.${key}` },
+        content: `<p>${game.i18n.format(`SHOWRUNNER.Pieces.${key}Text`, { name: foundry.utils.escapeHTML(name) })}</p>`,
+      });
     }
 
     async _prepareContext(): Promise<object> {
@@ -151,7 +167,7 @@ function define(): any {
           id: b.id, name: b.name, icon: ICONS[b.kind], active: b.id === this.selected,
           count: this.layout.pieces.filter((p) => p.block.id === b.id).length,
         })),
-        total: this.layout.pieces.length,
+        total: this.layout.pieces.length, unused: unusedPlaces(this.layout.data).length,
         block, isData: block?.kind === 'data', isChat: block?.kind === 'chat', isText: block?.kind === 'text',
         actors: game.actors.contents
           .filter((a: any) => a.hasPlayerOwner || a.type === 'character' || block?.actors.includes(a.id))
@@ -190,7 +206,8 @@ function define(): any {
       super._onClose(options);
       this.#unsubscribe?.();
       this.#unsubscribe = null;
-      app = null;
+      this.#resize?.disconnect();
+      this.#resize = null;
     }
 
     filter(): void {
@@ -212,13 +229,15 @@ function define(): any {
     async setFolder(folder: string): Promise<void> {
       await writeAvatarFolder(folder);
       await this.refreshAll();
+      if (!avatarFolderFound()) await writeAvatars({});
       if (!avatarFolderFound()) ui.notifications.warn(t('Avatar.NoFolder'));
     }
 
     async saveForm(): Promise<void> {
-      const form = this.element as HTMLFormElement;
+      // Only our column: a chat card in the preview may have fields with the same names.
+      const form = this.element.querySelector('.sr-right') as HTMLElement;
       const read = (name: string): any => {
-        const element = form.elements.namedItem(name) as HTMLInputElement | null ?? form.querySelector(`[name="${name}"]`);
+        const element = form.querySelector<HTMLInputElement>(`[name="${name}"]`);
         return element && (element.type === 'checkbox' ? element.checked : element.value);
       };
       const actors = [...form.querySelectorAll<HTMLInputElement>('[name="actor"]:checked')].map((i) => i.value);
@@ -233,7 +252,10 @@ function define(): any {
     async preview(): Promise<void> {
       const page = this.element.querySelector('.sr-preview-page') as HTMLElement | null;
       if (!page) return;
-      page.style.transform = `scale(${page.parentElement!.clientWidth / 1920})`;
+      const box = page.parentElement!;
+      this.#resize?.disconnect();
+      this.#resize = new ResizeObserver(() => { page.style.transform = `scale(${box.clientWidth / 1920})`; });
+      this.#resize.observe(box);
       const drawn = await Promise.all(this.layout.pieces.map(async (piece) => {
         const element = await renderPiece(piece, this.layout.data.refresh);
         element.classList.toggle('sr-selected', piece.block.id === this.selected);
@@ -243,6 +265,7 @@ function define(): any {
         return element;
       }));
       page.replaceChildren(...drawn);
+      page.querySelectorAll<HTMLElement>('.sr-chat').forEach(showLastMessages);
     }
   };
 }
@@ -258,10 +281,14 @@ async function copy(text: string): Promise<void> {
 export async function openPieces(): Promise<any> {
   if (!game.user.isGM) return null;
   PiecesApp ??= define();
-  if (app?.rendered) { app.bringToFront(); return app; }
-  await scanAvatars();
-  app = new PiecesApp();
-  return app.render(true);
+  const app = await new PiecesApp().render({ force: true });
+  try {
+    await scanAvatars();
+    if (!avatarFolderFound()) await app.render();
+  } catch (error) {
+    console.error('Showrunner | The avatar folder could not be read', error);
+  }
+  return app;
 }
 
 /** A settings entry, so the window is reachable even without a scene. */

@@ -1,5 +1,13 @@
-name: check
-on: [push, pull_request]
+name: Check
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest

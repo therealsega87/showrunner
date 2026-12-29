@@ -1,10 +1,11 @@
 import type { Rect } from '../model.js';
 import { connectObs, ObsError, type Obs } from '../obs/client.js';
-import { NAMES, reloadPages, sceneNames, syncObs, usualScene } from '../obs/sync.js';
-import { MODULE_ID, readLayout, readObs, readSent, writeObs, writeSent, type ObsSettings } from '../store.js';
+import { matchingScene, NAMES, reloadPages, sceneNames, syncObs } from '../obs/sync.js';
+import { MODULE_ID, readLayout, readObs, readSent, writeObs, writeSent } from '../store.js';
 import { t } from '../systems/adapter.js';
+import { openWindow } from './single.js';
 
-let app: any = null;
+const ID = 'showrunner-obs';
 let ObsApp: any = null;
 let busy = false;
 
@@ -29,37 +30,43 @@ async function withObs<T>(job: (obs: Obs) => Promise<T>): Promise<T | null> {
   }
 }
 
-/** The one-click button. The first time it opens the connection window instead. */
+/** The one-click button. The first time in each world it opens the window, to choose the scene. */
 export async function sendToObs(): Promise<void> {
-  if (!readObs().ready) { openObs(); return; }
-  await send();
+  const [scene] = readSent().scenes;
+  if (!scene || await send(scene, false) === 'no scene') openObs();
 }
 
-async function send(): Promise<boolean> {
+async function send(scene: string, create: boolean): Promise<'done' | 'failed' | 'no scene'> {
   const { pieces } = readLayout();
-  const { scene, map } = readObs();
+  const sent = readSent();
   const result = await withObs(async ({ request }) => {
-    const names = await sceneNames(request);
-    const target = names.includes(scene) ? scene : await usualScene(request) ?? NAMES.scene;
-    return { target, ...await syncObs(request, { scene: target, pieces, previous: readSent(), overlayUrl: pageUrl('stream'), gameUrl: map ? pageUrl('game') : null }) };
+    // Renamed or deleted in OBS: let the GM choose, instead of making everything twice.
+    if (!create && !(await sceneNames(request)).includes(scene)) return 'no scene' as const;
+    return syncObs(request, {
+      scene, pieces, previous: sent.places, scenes: sent.scenes, overlayUrl: pageUrl('stream'), gameUrl: readObs().map ? pageUrl('game') : null,
+    });
   });
-  if (!result) return false;
-  await writeSent(Object.fromEntries(pieces.map((p): [string, Rect] => [p.key, { x: p.x, y: p.y, width: p.width, height: p.height }])));
-  await writeObs({ ...readObs(), scene: result.target, ready: true });
-  ui.notifications.info(game.i18n.format('SHOWRUNNER.Obs.Done', { ...result, scene: result.target }));
-  return true;
+  if (!result) return 'failed';
+  if (result === 'no scene') return result;
+  await writeSent({
+    places: Object.fromEntries(pieces.map((p): [string, Rect] => [p.key, { x: p.x, y: p.y, width: p.width, height: p.height }])),
+    scenes: [scene, ...sent.scenes.filter((name) => name !== scene)],
+  });
+  ui.notifications.info(game.i18n.format('SHOWRUNNER.Obs.Done', { ...result, scene }));
+  if (result.elsewhere) ui.notifications.warn(game.i18n.format('SHOWRUNNER.Obs.Elsewhere', { there: result.elsewhere, here: location.origin }), { permanent: true });
+  return 'done';
 }
 
 function define(): any {
   const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
   return class extends HandlebarsApplicationMixin(ApplicationV2) {
     static DEFAULT_OPTIONS = {
-      id: 'showrunner-obs', tag: 'form', classes: ['showrunner', 'standard-form'],
+      id: ID, tag: 'form', classes: ['showrunner', 'standard-form'],
       window: { title: 'SHOWRUNNER.Obs.Title', icon: 'fa-solid fa-plug', resizable: true },
       position: { width: 460, height: 'auto' },
       actions: {
         connect(this: any) { return this.connect(); },
-        async send(this: any) { await this.store(); if (await send()) await this.close(); },
+        async send(this: any) { await this.store(); if (await send(this.scene, true) === 'done') await this.close(); },
         async reload(this: any) {
           await this.store();
           const count = await withObs(({ request }) => reloadPages(request, Date.now()));
@@ -71,39 +78,42 @@ function define(): any {
     static PARTS = { main: { template: `modules/${MODULE_ID}/templates/obs.hbs` } };
 
     scenes: string[] = [];
+    scene = '';
+
+    constructor(options?: object) {
+      const open = openWindow(ID);
+      if (open) return open;
+      super(options);
+    }
 
     async _prepareContext(): Promise<object> {
       const obs = readObs();
-      const names = this.scenes.includes(NAMES.scene) ? this.scenes : [...this.scenes, NAMES.scene];
+      const names = this.scenes.includes(this.newScene) ? this.scenes : [...this.scenes, this.newScene];
       return {
-        obs, connected: this.scenes.length > 0,
+        obs, scene: this.scene, connected: this.scenes.length > 0,
         choices: names.map((value) => ({ value, label: this.scenes.includes(value) ? value : game.i18n.format('SHOWRUNNER.Obs.NewScene', { name: value }) })),
       };
     }
 
+    /** "Showrunner", or with the name of the world when another campaign already has that one. */
+    get newScene(): string {
+      return this.scenes.includes(NAMES.scene) ? `${NAMES.scene} - ${game.world.title}` : NAMES.scene;
+    }
+
     async store(): Promise<void> {
       const field = (name: string): HTMLInputElement | null => this.element.querySelector(`[name="${name}"]`);
-      const old: ObsSettings = readObs();
-      await writeObs({
-        ...old, address: field('address')?.value.trim() || old.address, password: field('password')?.value ?? old.password,
-        scene: field('scene')?.value ?? old.scene, map: field('map')?.checked ?? old.map,
-      });
+      const old = readObs();
+      this.scene = field('scene')?.value ?? this.scene;
+      await writeObs({ address: field('address')?.value.trim() || old.address, password: field('password')?.value ?? old.password, map: field('map')?.checked ?? old.map });
     }
 
     async connect(): Promise<void> {
       await this.store();
-      const found = await withObs(async ({ request }) => ({ scenes: await sceneNames(request), usual: await usualScene(request) }));
+      const found = await withObs(async ({ request }) => ({ scenes: await sceneNames(request), match: await matchingScene(request, readLayout().pieces) }));
       this.scenes = found?.scenes ?? [];
-      if (found) {
-        const old = readObs();
-        await writeObs({ ...old, scene: found.scenes.includes(old.scene) ? old.scene : found.usual ?? NAMES.scene });
-      }
+      const [last] = readSent().scenes;
+      if (!this.scenes.includes(this.scene)) this.scene = this.scenes.includes(last) ? last : found?.match ?? this.newScene;
       await this.render();
-    }
-
-    _onClose(options: object): void {
-      super._onClose(options);
-      app = null;
     }
   };
 }
@@ -111,7 +121,5 @@ function define(): any {
 export function openObs(): void {
   if (!game.user.isGM) return;
   ObsApp ??= define();
-  if (app?.rendered) { app.bringToFront(); return; }
-  app = new ObsApp();
-  void app.render({ force: true });
+  void new ObsApp().render({ force: true });
 }

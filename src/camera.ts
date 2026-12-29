@@ -9,6 +9,9 @@ export function startCamera(): void {
   let active = false;
   let moving = true;
   let changingLevel = false;
+  let levelRetry = 0;
+  let partyIds = new Set<string>();
+  let partyRead = 0;
   const refresh = (): void => {
     camera = readCamera();
     active = isObserver() && camera.follow !== 'off';
@@ -17,17 +20,38 @@ export function startCamera(): void {
   onStoreChange(refresh);
   refresh();
 
+  /** Asking every actor who owns it is slow in a big world, and this runs at every frame. */
+  const partyTokens = (): any[] => {
+    if (Date.now() - partyRead > 1000) {
+      partyIds = new Set(party().map((a) => a.id));
+      partyRead = Date.now();
+    }
+    return canvas.scene.tokens.filter((t: any) => partyIds.has(t.actorId));
+  };
+
+  /** An error here would stop the whole map: Foundry draws it in the same loop. */
   const tick = (): void => {
     if (!active || !canvas.ready || canvas.loading || changingLevel) return;
-    const wanted = subjects(camera);
-    const level = otherLevel(wanted);
+    try {
+      step();
+    } catch (error) {
+      active = false;
+      console.error('Showrunner | The camera stopped. Change a camera option to start it again.', error);
+    }
+  };
+
+  const step = (): void => {
+    const wanted = subjects(camera, partyTokens);
+    const level = Date.now() > levelRetry ? otherLevel(wanted) : null;
     if (level) {
       changingLevel = true;
-      void canvas.scene.view({ level }).catch((error: unknown) => console.warn('Showrunner | Could not change level', error)).finally(() => { changingLevel = false; });
+      // If the page cannot change level, do not ask again at every frame.
+      levelRetry = Date.now() + 3000;
+      void changeLevel(level).finally(() => { changingLevel = false; });
       return;
     }
     // Nothing the players can see: stay on the last shot and give nothing away.
-    const boxes = wanted.filter((t) => t.visible && !t.document.hidden).map(boxOf);
+    const boxes = wanted.filter((t) => !t.hidden && t.object?.visible).map((t) => boxOf(t.object));
     if (!boxes.length) return;
     const screen = { width: window.innerWidth, height: window.innerHeight };
     const now: View = { x: canvas.stage.pivot.x, y: canvas.stage.pivot.y, scale: canvas.stage.scale.x };
@@ -53,20 +77,20 @@ function boxOf(token: any): Rect {
   return { x: x - width / 2, y: y - height / 2, width, height };
 }
 
-function partyTokens(): any[] {
-  const ids = new Set(party().map((a) => a.id));
-  return canvas.tokens.placeables.filter((t: any) => ids.has(t.document.actorId));
+async function changeLevel(level: string): Promise<void> {
+  try { await canvas.scene.view({ level }); } catch (error) { console.warn('Showrunner | Could not change level', error); }
 }
 
-function subjects(camera: Camera): any[] {
+/** Token documents and not drawn tokens: Foundry draws only those on the levels in view. */
+function subjects(camera: Camera, partyTokens: () => any[]): any[] {
   if (camera.follow === 'tokens') {
-    return canvas.tokens.placeables.filter((t: any) => camera.tokens.some((f) => sameToken(f, followed(t.document))));
+    return canvas.scene.tokens.filter((t: any) => camera.tokens.some((f) => sameToken(f, followed(t))));
   }
   if (camera.follow === 'turn') {
-    const combat = game.combats?.find((c: any) => c.active && c.started);
-    if (combat) {
-      const current = combat.combatant;
-      const token = current && !current.hidden ? canvas.tokens.get(current.tokenId) : null;
+    // A fight left open on another scene must not freeze the camera on this one.
+    const current = game.combats?.find((c: any) => c.active && c.started)?.combatant;
+    if (current?.sceneId === canvas.scene.id) {
+      const token = !current.hidden ? canvas.scene.tokens.get(current.tokenId) : null;
       return token ? [token] : [];
     }
   }
@@ -78,8 +102,10 @@ export const followed = (token: any): { token: string; actor: string } => ({ tok
 
 /** The level to show when every player's token we follow is on another one. An enemy never moves the page to its level. */
 function otherLevel(tokens: any[]): string | null {
-  const owned = tokens.filter((t) => t.actor?.hasPlayerOwner && !t.document.hidden);
-  const levels = new Set(owned.map((t) => t.document.level));
+  if (!canvas.level) return null;
+  const shown = tokens.filter((t) => !t.hidden);
+  if (!shown.length || shown.some((t) => t.level === canvas.level.id)) return null;
+  const levels = new Set(shown.filter((t) => t.actor?.hasPlayerOwner).map((t) => t.level));
   const [level] = levels;
-  return levels.size === 1 && level && canvas.level && level !== canvas.level.id && canvas.scene.levels?.has(level) ? level : null;
+  return levels.size === 1 && canvas.scene.levels?.has(level) ? level : null;
 }

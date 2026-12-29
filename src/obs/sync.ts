@@ -10,17 +10,32 @@ export interface Plan {
   pieces: (Rect & { key: string })[];
   /** Where the pieces were at the last send: tells which crop belongs to which piece after one moved. */
   previous: Record<string, Rect>;
+  /** Other scenes this world already sent to: their crops follow too. */
+  scenes: string[];
   overlayUrl: string;
   /** null: leave the map out. */
   gameUrl: string | null;
 }
-export interface Result { created: number; updated: number; kept: number; game: boolean }
-
-interface Item { container: string; id: number; crop: Rect | null }
+export interface Result {
+  created: number;
+  updated: number;
+  kept: number;
+  game: boolean;
+  /** The Foundry address the source in OBS opens, when it is not this one. */
+  elsewhere: string | null;
+}
 
 const parse = (url: unknown): URL | null => { try { return new URL(String(url)); } catch { return null; } };
 export const isOverlayUrl = (url: unknown): boolean => { const u = parse(url); return !!u && u.pathname.endsWith('/stream') && u.searchParams.has('showrunner'); };
 export const isGameUrl = (url: unknown): boolean => !!parse(url)?.pathname.endsWith('/game');
+
+const LOCAL = /^(localhost|127\.|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
+/** The same computer answers to several addresses, so two local ones with the same port count as one. */
+export function sameServer(a: unknown, b: unknown): boolean {
+  const [x, y] = [parse(a), parse(b)];
+  if (!x || !y) return false;
+  return x.pathname === y.pathname && (x.host === y.host || (x.port === y.port && LOCAL.test(x.host) && LOCAL.test(y.host)));
+}
 
 /** The part of the page a crop shows, or null when nothing is cropped. */
 export function shownBy(t: any): Rect | null {
@@ -53,38 +68,55 @@ export async function sceneNames(request: Request): Promise<string[]> {
   return (await request('GetSceneList')).scenes.map((s: any) => s.sceneName).reverse();
 }
 
-/** The scene that already has our overlays, or null. */
-export async function usualScene(request: Request, kind = KIND): Promise<string | null> {
-  const ours = new Set((await browserInputs(request, kind)).filter((i) => isOverlayUrl(i.settings.url)).map((i) => i.name));
+interface Item { id: number; source: string; crop: Rect | null; container: string; scene: string }
+
+/** Every item of the given sources, also inside groups. A group shared by two scenes is listed for both. */
+async function itemsOf(request: Request, sources: Set<string>, scenes: string[]): Promise<Item[]> {
+  const found: Item[] = [];
+  for (const scene of scenes) {
+    const { sceneItems } = await request('GetSceneItemList', { sceneName: scene });
+    const lists: [string, any[]][] = [[scene, sceneItems]];
+    for (const i of sceneItems) if (i.isGroup) lists.push([i.sourceName, (await request('GetGroupSceneItemList', { sceneName: i.sourceName })).sceneItems]);
+    for (const [container, items] of lists) {
+      for (const i of items) if (sources.has(i.sourceName)) found.push({ id: i.sceneItemId, source: i.sourceName, crop: shownBy(i.sceneItemTransform), container, scene });
+    }
+  }
+  return found;
+}
+
+const namesOf = (inputs: Input[], test: (url: unknown) => boolean): Set<string> => new Set(inputs.filter((i) => test(i.settings.url)).map((i) => i.name));
+
+/**
+ * The scene to propose the first time: one whose crops are already those of this world.
+ * Another campaign's crops do not match, and its scene must not be offered.
+ */
+export async function matchingScene(request: Request, pieces: Rect[], kind = KIND): Promise<string | null> {
+  const ours = namesOf(await browserInputs(request, kind), isOverlayUrl);
   if (!ours.size) return null;
-  for (const sceneName of await sceneNames(request)) {
-    if ((await request('GetSceneItemList', { sceneName })).sceneItems.some((i: any) => ours.has(i.sourceName))) return sceneName;
+  const items = (await itemsOf(request, ours, await sceneNames(request))).filter((i) => i.crop);
+  for (const scene of new Set(items.map((i) => i.scene))) {
+    const crops = items.filter((i) => i.scene === scene);
+    if (crops.filter((i) => pieces.some((p) => same(p, i.crop!))).length * 2 >= crops.length) return scene;
   }
   return null;
 }
 
-async function itemsOf(request: Request, source: string): Promise<Item[]> {
-  const found: Item[] = [];
-  const add = (container: string, items: any[]): void => {
-    for (const i of items) if (i.sourceName === source) found.push({ container, id: i.sceneItemId, crop: shownBy(i.sceneItemTransform) });
-  };
-  for (const sceneName of await sceneNames(request)) add(sceneName, (await request('GetSceneItemList', { sceneName })).sceneItems);
-  for (const sceneName of (await request('GetGroupList')).groups) add(sceneName, (await request('GetGroupSceneItemList', { sceneName })).sceneItems);
-  return found;
-}
-
 /**
  * Changes only the crop of what is already there, so position, size and effects chosen in OBS stay.
- * Creates what is missing in one scene. Never deletes anything.
+ * Creates what is missing in one scene. Never deletes anything, and never touches scenes this world did not use.
  */
 export async function syncObs(request: Request, plan: Plan, kind = KIND): Promise<Result> {
-  const result: Result = { created: 0, updated: 0, kept: 0, game: false };
   const { scene } = plan;
-  if (!(await sceneNames(request)).includes(scene)) await request('CreateScene', { sceneName: scene });
+  const result: Result = { created: 0, updated: 0, kept: 0, game: false, elsewhere: null };
+  let scenes = await sceneNames(request);
+  if (!scenes.includes(scene)) {
+    await request('CreateScene', { sceneName: scene });
+    scenes = [...scenes, scene];
+  }
   const inputs = await browserInputs(request, kind);
   const size = { width: PAGE.width, height: PAGE.height };
   const freeName = async (name: string): Promise<string> => {
-    const taken = new Set([...(await request('GetInputList')).inputs.map((i: any) => i.inputName), ...await sceneNames(request)]);
+    const taken = new Set([...(await request('GetInputList')).inputs.map((i: any) => i.inputName), ...scenes]);
     let free = name;
     for (let n = 2; taken.has(free); n++) free = `${name} ${n}`;
     return free;
@@ -92,33 +124,40 @@ export async function syncObs(request: Request, plan: Plan, kind = KIND): Promis
 
   // The map goes first, below the overlays.
   if (plan.gameUrl) {
-    const games = inputs.filter((i) => isGameUrl(i.settings.url)).map((i) => i.name);
-    const { sceneItems } = await request('GetSceneItemList', { sceneName: scene });
-    if (!sceneItems.some((i: any) => games.includes(i.sourceName))) {
-      const { sceneItemId } = games.length
-        ? await request('CreateSceneItem', { sceneName: scene, sourceName: games[0] })
+    const games = namesOf(inputs, isGameUrl);
+    if (!(await itemsOf(request, games, [scene])).length) {
+      const [known] = games;
+      const { sceneItemId } = known
+        ? await request('CreateSceneItem', { sceneName: scene, sourceName: known })
         : await request('CreateInput', { sceneName: scene, inputName: await freeName(NAMES.game), inputKind: kind, inputSettings: { url: plan.gameUrl, ...size } });
       await request('SetSceneItemIndex', { sceneName: scene, sceneItemId, sceneItemIndex: 0 });
       result.game = true;
     }
   }
 
-  const ours = inputs.find((i) => isOverlayUrl(i.settings.url));
-  let source = ours?.name ?? null;
-  // OBS leaves default values out of the settings.
-  if (ours && ((ours.settings.width ?? 800) !== size.width || (ours.settings.height ?? 600) !== size.height)) {
-    await request('SetInputSettings', { inputName: ours.name, inputSettings: size });
+  const ours = namesOf(inputs, isOverlayUrl);
+  const allowed = scenes.filter((name) => name === scene || plan.scenes.includes(name));
+  const items = await itemsOf(request, ours, allowed);
+  // The source to copy: the one this scene already uses, or any other of ours.
+  let source: string | null = items.find((i) => i.scene === scene)?.source ?? [...ours][0] ?? null;
+  for (const { name, settings } of inputs.filter((i) => ours.has(i.name) && (i.name === source || items.some((x) => x.source === i.name)))) {
+    // OBS leaves default values out of the settings.
+    if ((settings.width ?? 800) !== size.width || (settings.height ?? 600) !== size.height) await request('SetInputSettings', { inputName: name, inputSettings: size });
+    if (name === source && !sameServer(settings.url, plan.overlayUrl)) result.elsewhere = parse(settings.url)!.origin;
   }
 
   const now = Object.fromEntries(plan.pieces.map(({ key, x, y, width, height }) => [key, { x, y, width, height }]));
   const present = new Set<string>();
+  const done = new Set<string>();
   const spare: Item[] = [];
-  for (const item of source ? await itemsOf(request, source) : []) {
+  for (const item of items) {
     if (!item.crop) { if (item.container === scene) spare.push(item); continue; }
     const exact = Object.keys(now).find((key) => same(now[key], item.crop!));
     const key = pieceAt(item.crop, plan.previous) ?? exact ?? pieceAt(item.crop, now);
     if (!key || !now[key]) continue;
-    if (item.container === scene) present.add(key);
+    if (item.scene === scene) present.add(key);
+    if (done.has(`${item.container}/${item.id}`)) continue;
+    done.add(`${item.container}/${item.id}`);
     const old = plan.previous[key];
     if (same(item.crop, now[key]) || (old && same(old, now[key]))) { result.kept++; continue; }
     await request('SetSceneItemTransform', { sceneName: item.container, sceneItemId: item.id, sceneItemTransform: cropData(now[key]) });

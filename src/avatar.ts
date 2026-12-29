@@ -1,5 +1,5 @@
 import { matchAvatars } from './model.js';
-import { DEFAULT_FOLDER, readAvatarFolder, readAvatars, readLayout, writeAvatars } from './store.js';
+import { DEFAULT_FOLDER, observer, readAvatarFolder, readAvatars, readLayout, writeAvatars } from './store.js';
 
 /** The custom image of a character. The number makes OBS load a file again when it was replaced under the same name. */
 export function customAvatar(actor: any, refresh: number): string | null {
@@ -9,8 +9,14 @@ export function customAvatar(actor: any, refresh: number): string | null {
 
 /** The players' characters: the assigned ones, or every character a player owns when none is assigned. */
 export function party(): any[] {
-  const assigned = game.users.filter((u: any) => !u.isGM && u.character).map((u: any) => u.character);
-  return assigned.length ? [...new Set(assigned)] : game.actors.filter((a: any) => a.type === 'character' && a.hasPlayerOwner);
+  const watching = observer()?.id;
+  const players = game.users.filter((u: any) => !u.isGM && u.id !== watching);
+  const assigned = players.filter((u: any) => u.character).map((u: any) => u.character);
+  if (assigned.length) return [...new Set(assigned)];
+  const characters = game.actors.filter((a: any) => a.type === 'character' && a.hasPlayerOwner);
+  // What only the observer owns is not a player's character, unless there is nothing else.
+  const played = characters.filter((a: any) => players.some((u: any) => a.testUserPermission(u, 'OWNER')));
+  return played.length ? played : characters;
 }
 
 let folderFound = true;
@@ -31,7 +37,9 @@ async function filesIn(folder: string): Promise<string[] | null> {
 export async function scanAvatars(): Promise<void> {
   const files = await filesIn(readAvatarFolder());
   folderFound = files !== null;
+  // The server may just be busy: images on air must not disappear for that.
+  if (!files) return;
   const shown = readLayout().data.blocks.flatMap((b) => b.actors).map((id) => game.actors.get(id)).filter(Boolean);
   const actors = [...new Set([...party(), ...shown])].map((a: any) => ({ id: a.id, name: a.name }));
-  await writeAvatars(matchAvatars(actors, files ?? []));
+  await writeAvatars(matchAvatars(actors, files));
 }

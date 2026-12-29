@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addBlock, arrange, cleanFolder, cleanPage, createBlock, cropList, cropOf, emptyPage, matchAvatars, overlaps, PAGE, type Block, type PageData } from '../src/model.js';
+import { addBlock, arrange, cleanFolder, cleanPage, createBlock, cropList, cropOf, emptyPage, freePlaces, matchAvatars, overlaps, PAGE, unusedPlaces, type Block, type PageData } from '../src/model.js';
 import { isPublic } from '../src/secrets.js';
 
 const data = (id: string, actors: string[], width = 240, height = 200): Block => ({ ...createBlock('data', id, id), actors, width, height });
@@ -124,4 +124,11 @@ it('makes a new chat shorter instead of leaving it out', () => {
   const layout = arrange(addBlock(crowded, createBlock('chat', 'c', '')));
   expect(at(layout, 'c')).toMatchObject({ y: 500, height: 550 });
   expect(addBlock(emptyPage(), createBlock('chat', 'c', '')).blocks[0].height).toBe(700);
+});
+
+it('gives back the places of removed pieces only when asked', () => {
+  const before = arrange(page(data('old', ['1']), data('a', ['1', '2'])));
+  const { data: after } = arrange({ ...before.data, blocks: [data('a', ['1'])] });
+  expect(unusedPlaces(after).sort()).toEqual(['a:2', 'old:1']);
+  expect(Object.keys(freePlaces(after).places)).toEqual(['a:1']);
 });

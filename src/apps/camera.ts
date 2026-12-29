@@ -2,15 +2,17 @@ import { followed } from '../camera.js';
 import { FOLLOW, FRAMING, MOVEMENT, sameToken, type Camera } from '../camera-model.js';
 import { MODULE_ID, observer, onStoreChange, readCamera, writeCamera } from '../store.js';
 import { t } from '../systems/adapter.js';
+import { party } from '../avatar.js';
+import { openWindow } from './single.js';
 
-let app: any = null;
+const ID = 'showrunner-camera';
 let CameraApp: any = null;
 
 function define(): any {
   const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
   return class extends HandlebarsApplicationMixin(ApplicationV2) {
     static DEFAULT_OPTIONS = {
-      id: 'showrunner-camera', tag: 'form', classes: ['showrunner', 'standard-form', 'sr-camera'],
+      id: ID, tag: 'form', classes: ['showrunner', 'standard-form', 'sr-camera'],
       window: { title: 'SHOWRUNNER.Camera.Title', icon: 'fa-solid fa-video', resizable: true },
       position: { width: 420, height: 'auto' },
       actions: {
@@ -23,12 +25,18 @@ function define(): any {
 
     #stop: (() => void)[] = [];
 
+    constructor(options?: object) {
+      const open = openWindow(ID);
+      if (open) return open;
+      super(options);
+    }
+
     async _prepareContext(): Promise<object> {
       const camera = readCamera();
       const user = observer();
       const options = (values: readonly string[], key: string): object[] => values.map((value) => ({ value, label: t(`Camera.${key}.${value}`) }));
       return {
-        camera, user: user?.name, online: user?.active,
+        camera, blind: user ? party().filter((a) => !a.testUserPermission(user, 'OBSERVER')).map((a) => a.name).join(', ') : '', user: user?.name, online: user?.active,
         follow: options(FOLLOW, 'Follow'), movement: options(MOVEMENT, 'Movement'), framing: options(FRAMING, 'Framing'),
         on: camera.follow !== 'off', byToken: camera.follow === 'tokens',
         glides: camera.movement !== 'cut', hasArea: camera.movement !== 'smooth', fits: camera.framing === 'fit', hasScene: !!canvas?.ready,
@@ -62,7 +70,6 @@ function define(): any {
       super._onClose(options);
       this.#stop.forEach((fn) => fn());
       this.#stop = [];
-      app = null;
     }
   };
 }
@@ -93,9 +100,7 @@ export async function openSettings(): Promise<void> {
 export function openCamera(): any {
   if (!game.user.isGM) return null;
   CameraApp ??= define();
-  if (app?.rendered) { app.bringToFront(); return app; }
-  app = new CameraApp();
-  return app.render({ force: true });
+  return new CameraApp().render({ force: true });
 }
 
 /** A camera button on the token's own menu: click it to choose what the OBS camera does. */
