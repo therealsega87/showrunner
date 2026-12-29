@@ -1,5 +1,5 @@
 import { cleanCamera, type Camera } from './camera-model.js';
-import { arrange, cleanAvatars, cleanFolder, cleanPage, emptyPage, type Layout, type PageData } from './model.js';
+import { arrange, cleanAvatars, cleanFolder, cleanPage, cleanPlaces, isObject, emptyPage, type Layout, type PageData, type Rect } from './model.js';
 
 export const MODULE_ID = 'showrunner';
 export const DEFAULT_FOLDER = 'showrunner-avatars';
@@ -20,6 +20,9 @@ export function registerStore(): void {
   register('camera', { type: Object, default: cleanCamera(null) });
   register('avatarFolder', { type: String, default: DEFAULT_FOLDER });
   register('avatars', { type: Object, default: {} });
+  register('sent', { type: Object, default: {} });
+  // Only in this browser: the password never reaches the server or the other users.
+  register('obs', { scope: 'client', type: Object, default: {} });
   // 0.1.0 only, read once by moveOldSettings.
   register('gameView', { type: Object, default: {} });
 }
@@ -57,6 +60,19 @@ export async function writePage(data: PageData): Promise<Layout> {
   await set('page', layout.data);
   return layout;
 }
+
+export interface ObsSettings { address: string; password: string; scene: string; map: boolean; ready: boolean }
+export function readObs(): ObsSettings {
+  const raw = get('obs');
+  const o = isObject(raw) ? raw : {};
+  const text = (v: unknown, fallback = ''): string => (typeof v === 'string' && v ? v : fallback);
+  return { address: text(o.address, '127.0.0.1:4455'), password: text(o.password), scene: text(o.scene), map: o.map !== false, ready: o.ready === true };
+}
+export const writeObs = (obs: ObsSettings): Promise<unknown> => set('obs', obs);
+/** Where the pieces were when they were last sent to OBS. */
+export const readSent = (): Record<string, Rect> => cleanPlaces(get('sent'));
+export const writeSent = (places: Record<string, Rect>): Promise<unknown> => set('sent', places);
+
 export const writeCamera = (camera: Camera): Promise<unknown> => set('camera', cleanCamera(camera));
 export const writeAvatarFolder = (folder: string): Promise<unknown> => set('avatarFolder', cleanFolder(folder) || DEFAULT_FOLDER);
 export async function writeAvatars(avatars: Record<string, string>): Promise<void> {

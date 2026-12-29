@@ -39,6 +39,11 @@
     {{/if}}
     {{#if total}}
     <div class="sr-crop-copy">
+      <button type="button" class="bright" data-action="sendObs"><i class="fa-solid fa-paper-plane"></i> {{localize "SHOWRUNNER.Obs.Send"}}</button>
+      <button type="button" data-action="openObs"><i class="fa-solid fa-plug"></i> {{localize "SHOWRUNNER.Obs.Title"}}</button>
+    </div>
+    <p class="hint">{{localize "SHOWRUNNER.Obs.Hint"}}</p>
+    <div class="sr-crop-copy">
       {{#if crops.length}}<button type="button" data-action="copyCrops"><i class="fa-solid fa-crop-simple"></i> {{localize "SHOWRUNNER.Crop.Copy"}}</button>{{/if}}
       <button type="button" data-action="copyAllCrops"><i class="fa-solid fa-copy"></i> {{localize "SHOWRUNNER.Crop.CopyAll"}}</button>
     </div>

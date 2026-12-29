@@ -54,7 +54,7 @@
       "Bottom": "Bottom",
       "Copy": "Copy Crops",
       "CopyAll": "Copy All Crops",
-      "Hint": "Paste the list in the Showrunner script in OBS."
+      "Hint": "Only needed for the manual way, with the script in OBS."
     },
     "Block": {
       "General": "Overlay",
@@ -211,6 +211,32 @@
         "Turn": "Follow Active Turn",
         "Stop": "Stop Camera",
         "Open": "Camera Options"
+      }
+    },
+    "Obs": {
+      "Title": "OBS Connection",
+      "Send": "Send to OBS",
+      "Hint": "Creates and crops every overlay in OBS. Send again after a change: what you moved or resized in OBS stays as it is.",
+      "Step1": "In OBS open Tools > WebSocket Server Settings and tick Enable WebSocket server.",
+      "Step2": "Click Show Connect Info, copy the password and paste it below.",
+      "Connection": "Connection",
+      "Address": "Address",
+      "Password": "Password",
+      "PasswordHint": "Saved only in this browser. If OBS runs on this computer, keep the address as it is.",
+      "Connect": "Connect",
+      "Target": "Destination",
+      "Scene": "Scene",
+      "NewScene": "{name} (new scene)",
+      "Map": "Add the game map if the scene has none",
+      "Safe": "Nothing is ever deleted in OBS. Crops already in other scenes are updated too.",
+      "Reload": "Reload Foundry Pages in OBS",
+      "Reloaded": "Pages reloaded in OBS: {count}.",
+      "Done": "OBS scene \"{scene}\": {created} added, {updated} updated, {kept} unchanged.",
+      "Problem": {
+        "unreachable": "OBS does not answer. Is it open, with the WebSocket server enabled?",
+        "password": "OBS refused the password.",
+        "lost": "OBS stopped answering before the end. Send again.",
+        "other": "OBS could not finish: {text}"
       }
     }
   }

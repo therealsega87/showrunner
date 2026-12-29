@@ -1,5 +1,6 @@
 import { avatarFolderFound, party, scanAvatars } from '../avatar.js';
 import { openCamera, openSettings } from './camera.js';
+import { openObs, pageUrl, sendToObs } from './obs.js';
 import { addBlock, createBlock, cropList, cropOf, KINDS, type Block, type BlockKind, type Layout, type PageData, type Piece } from '../model.js';
 import { renderPiece } from '../render.js';
 import { MODULE_ID, onStoreChange, observer, readAvatarFolder, readAvatars, readHiding, readLayout, writeAvatarFolder, writePage } from '../store.js';
@@ -46,10 +47,12 @@ function define(): any {
           if (path) return this.edit((b: Block) => { b.fields.push(PATH_PREFIX + path); });
         },
         refresh(this: any) { return this.refreshAll(); },
-        copyGame(this: any) { return copy(`${location.origin}${foundry.utils.getRoute('game')}`); },
-        copyLink(this: any) { return copy(`${location.origin}${foundry.utils.getRoute('stream')}?showrunner`); },
+        copyGame(this: any) { return copy(pageUrl('game')); },
+        copyLink(this: any) { return copy(pageUrl('stream')); },
         copyCrops(this: any) { return copy(cropList(this.layout.pieces.filter((p: Piece) => p.block.id === this.selected))); },
         copyAllCrops(this: any) { return copy(cropList(this.layout.pieces)); },
+        sendObs: () => sendToObs(),
+        openObs: () => openObs(),
         camera: () => openCamera(),
         settings: () => openSettings(),
       },

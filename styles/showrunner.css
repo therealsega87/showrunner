@@ -78,3 +78,4 @@ body.sr-clean-game :is(#ui-left, #ui-middle, #ui-right, #ui-top, #pause, #notifi
 .sr-tokens label { display: flex; align-items: center; gap: 6px; }
 .sr-tokens img { width: 24px; height: 24px; object-fit: contain; border: 0; }
 .sr-tokens span { flex: 1; }
+.sr-steps { margin: 0; padding-left: 1.4em; }

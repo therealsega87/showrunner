@@ -201,6 +201,15 @@ export function cleanBlock(raw: unknown): Block | null {
   };
 }
 
+export function cleanPlaces(raw: unknown): Record<string, Rect> {
+  const places: Record<string, Rect> = {};
+  for (const [key, r] of Object.entries(isObject(raw) ? raw : {})) {
+    if (!isObject(r) || ![r.x, r.y, r.width, r.height].every((n) => typeof n === 'number' && Number.isFinite(n))) continue;
+    places[key] = { x: r.x as number, y: r.y as number, width: r.width as number, height: r.height as number };
+  }
+  return places;
+}
+
 export function cleanPage(raw: unknown): PageData {
   if (!isObject(raw)) return emptyPage();
   const blocks: Block[] = [];
@@ -208,12 +217,7 @@ export function cleanPage(raw: unknown): PageData {
     const block = cleanBlock(entry);
     if (block && !blocks.some((b) => b.id === block.id)) blocks.push(block);
   }
-  const places: Record<string, Rect> = {};
-  for (const [key, r] of Object.entries(isObject(raw.places) ? raw.places : {})) {
-    if (!isObject(r) || ![r.x, r.y, r.width, r.height].every((n) => typeof n === 'number' && Number.isFinite(n))) continue;
-    places[key] = { x: r.x as number, y: r.y as number, width: r.width as number, height: r.height as number };
-  }
-  return { version: 1, blocks, places, refresh: whole(raw.refresh, 0, Number.MAX_SAFE_INTEGER, 0) };
+  return { version: 1, blocks, places: cleanPlaces(raw.places), refresh: whole(raw.refresh, 0, Number.MAX_SAFE_INTEGER, 0) };
 }
 
 /** Every piece as "x,y,width,height;...", the list the OBS script turns into crops. */
