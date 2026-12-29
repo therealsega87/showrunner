@@ -1,0 +1,18 @@
+import { bar, commonFields, field, number, readCommon, type SystemAdapter, type Value } from './adapter.js';
+
+/** Any system: identity, conditions, and whatever the character's token bars point to. */
+export const generic: SystemAdapter = {
+  id: 'generic',
+  fields: () => [...commonFields(), ...['1', '2'].flatMap((n) => [
+    field(`bar${n}`, 'Health', `Bar${n}`), field(`bar${n}Value`, 'Health', `Bar${n}Value`),
+  ])],
+  read(actor, id): Value | null {
+    const match = /^bar([12])(Value)?$/.exec(id);
+    if (!match) return readCommon(actor, id);
+    const path = actor.prototypeToken?.[`bar${match[1]}`]?.attribute;
+    const data = path ? foundry.utils.getProperty(actor.system, path) : null;
+    if (typeof data === 'number') return match[2] ? number(data) : null;
+    if (!data) return null;
+    return match[2] ? { text: `${data.value ?? 0}/${data.max ?? 0}` } : bar(data.value, data.max);
+  },
+};

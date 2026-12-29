@@ -1,0 +1,14 @@
+{
+  "id": "showrunner",
+  "title": "Showrunner for OBS",
+  "description": "Pick the game data you want on screen, place it freely in OBS, and direct your show from Foundry. Early development version.",
+  "version": "0.0.1",
+  "compatibility": { "minimum": "14", "verified": "14.371" },
+  "authors": [{ "name": "therealsega87", "url": "https://github.com/therealsega87" }],
+  "esmodules": ["dist/main.js"],
+  "styles": ["styles/showrunner.css"],
+  "languages": [
+    { "lang": "en", "name": "English", "path": "lang/en.json" },
+    { "lang": "it", "name": "Italiano", "path": "lang/it.json" }
+  ]
+}

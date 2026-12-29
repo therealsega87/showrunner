@@ -1,0 +1,92 @@
+<div class="sr-window">
+<section class="sr-editor">
+  <aside class="sr-left">
+    <fieldset>
+      <legend>{{localize "SHOWRUNNER.Pieces.Add"}}</legend>
+      {{#each kinds}}<button type="button" data-action="add" data-kind="{{kind}}"><i class="fa-solid {{icon}}"></i> {{label}}</button>{{/each}}
+    </fieldset>
+    <fieldset>
+      <legend>{{localize "SHOWRUNNER.Pieces.Mine"}}</legend>
+      {{#each blocks}}
+      <a class="sr-row {{#if active}}active{{/if}}" data-action="select" data-id="{{id}}"><i class="fa-solid {{icon}}"></i> <span>{{name}}</span> <small>{{count}}</small></a>
+      {{else}}<p class="hint">{{localize "SHOWRUNNER.Pieces.None"}}</p>{{/each}}
+    </fieldset>
+  </aside>
+
+  <section class="sr-middle">
+    <div class="sr-preview"><div class="sr-preview-page"></div>{{#unless total}}<p>{{localize "SHOWRUNNER.Pieces.Empty"}}</p>{{/unless}}</div>
+    <p class="hint">{{localize "SHOWRUNNER.Pieces.PageHint"}}</p>
+    {{#if crops.length}}
+    <table class="sr-crops">
+      <thead><tr><th>{{localize "SHOWRUNNER.Crop.Piece"}}</th><th>{{localize "SHOWRUNNER.Crop.Left"}}</th><th>{{localize "SHOWRUNNER.Crop.Top"}}</th><th>{{localize "SHOWRUNNER.Crop.Right"}}</th><th>{{localize "SHOWRUNNER.Crop.Bottom"}}</th></tr></thead>
+      <tbody>{{#each crops}}<tr><td>{{name}}</td><td>{{left}}</td><td>{{top}}</td><td>{{right}}</td><td>{{bottom}}</td></tr>{{/each}}</tbody>
+    </table>
+    {{/if}}
+  </section>
+
+  <aside class="sr-right">
+    {{#if block}}
+    <fieldset>
+      <legend>{{localize "SHOWRUNNER.Block.General"}}</legend>
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Name"}}</label><div class="form-fields"><input type="text" name="name" value="{{block.name}}" data-save></div></div>
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Size"}}</label><div class="form-fields"><input type="number" name="width" value="{{block.width}}" min="20" max="1920" data-save><span>x</span><input type="number" name="height" value="{{block.height}}" min="20" max="1080" data-save></div></div>
+      <label class="checkbox"><input type="checkbox" name="live" {{checked block.live}} data-save> <span>{{localize "SHOWRUNNER.Block.Live"}}<small>{{localize "SHOWRUNNER.Block.LiveHint"}}</small></span></label>
+    </fieldset>
+
+    {{#if isData}}
+    <fieldset>
+      <legend>{{localize "SHOWRUNNER.Block.Actors"}}</legend>
+      {{#each actors}}<label class="checkbox"><input type="checkbox" name="actor" value="{{id}}" {{checked checked}} data-save> <span>{{name}}</span></label>{{else}}<p class="hint">{{localize "SHOWRUNNER.Block.NoActors"}}</p>{{/each}}
+    </fieldset>
+    <fieldset>
+      <legend>{{localize "SHOWRUNNER.Block.Fields"}}</legend>
+      {{#each chosen}}
+      <div class="sr-chosen"><span>{{label}}</span>
+        <button type="button" class="icon fa-solid fa-arrow-up" data-action="fieldUp" data-field="{{id}}" aria-label="{{localize "SHOWRUNNER.Block.Up"}}"></button>
+        <button type="button" class="icon fa-solid fa-xmark" data-action="removeField" data-field="{{id}}" aria-label="{{localize "SHOWRUNNER.Block.Remove"}}"></button></div>
+      {{else}}<p class="hint">{{localize "SHOWRUNNER.Block.NoFields"}}</p>{{/each}}
+    </fieldset>
+    <fieldset class="sr-catalogue">
+      <legend>{{localize "SHOWRUNNER.Block.Catalogue"}}</legend>
+      <input type="search" name="search" value="{{search}}" placeholder="{{localize "SHOWRUNNER.Block.Search"}}">
+      {{#each groups}}
+      <details data-name="{{name}}"><summary>{{name}}</summary><div>{{#each fields}}<button type="button" data-action="addField" data-field="{{id}}">{{label}}</button>{{/each}}</div></details>
+      {{/each}}
+      <div class="sr-path"><input type="text" name="customPath" placeholder="system.attributes.hp.value"><button type="button" data-action="addPath">{{localize "SHOWRUNNER.Block.AddPath"}}</button></div>
+    </fieldset>
+    {{/if}}
+
+    {{#if isChat}}
+    <fieldset>
+      <legend>{{localize "SHOWRUNNER.Block.Messages"}}</legend>
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.HowMany"}}</label><div class="form-fields"><input type="number" name="messages" value="{{block.messages}}" min="1" max="30" data-save></div></div>
+      <label class="checkbox"><input type="checkbox" name="rollsOnly" {{checked block.rollsOnly}} data-save> <span>{{localize "SHOWRUNNER.Block.RollsOnly"}}</span></label>
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Box"}}</label><div class="form-fields"><select name="style.box" data-save>{{selectOptions boxes selected=block.style.box valueAttr="value" labelAttr="label"}}</select></div></div>
+      <p class="hint">{{localize "SHOWRUNNER.Block.Secrets"}}</p>
+    </fieldset>
+    {{/if}}
+    {{#if isText}}<fieldset><legend>{{localize "SHOWRUNNER.Block.Text"}}</legend><input type="text" name="text" value="{{block.text}}" data-save></fieldset>{{/if}}
+
+    {{#unless isChat}}
+    <fieldset>
+      <legend>{{localize "SHOWRUNNER.Block.Look"}}</legend>
+      {{#if isData}}
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Columns"}}</label><div class="form-fields"><input type="number" name="style.columns" value="{{block.style.columns}}" min="1" max="12" data-save></div></div>
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Labels"}}</label><div class="form-fields"><select name="style.labels" data-save>{{selectOptions labels selected=block.style.labels valueAttr="value" labelAttr="label"}}</select></div></div>
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Box"}}</label><div class="form-fields"><select name="style.box" data-save>{{selectOptions boxes selected=block.style.box valueAttr="value" labelAttr="label"}}</select></div></div>
+      {{/if}}
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Align"}}</label><div class="form-fields"><select name="style.align" data-save>{{selectOptions aligns selected=block.style.align valueAttr="value" labelAttr="label"}}</select></div></div>
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Font"}}</label><div class="form-fields"><select name="style.font" data-save>{{selectOptions fonts selected=block.style.font valueAttr="value" labelAttr="label"}}</select></div></div>
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.FontSize"}}</label><div class="form-fields"><input type="number" name="style.size" value="{{block.style.size}}" min="8" max="400" data-save></div></div>
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Color"}}</label><div class="form-fields"><color-picker name="style.color" value="{{block.style.color}}" data-save></color-picker></div></div>
+    </fieldset>
+    {{/unless}}
+    <button type="button" data-action="remove"><i class="fa-solid fa-trash"></i> {{localize "SHOWRUNNER.Pieces.Delete"}}</button>
+    {{else}}<p class="hint">{{localize "SHOWRUNNER.Pieces.Start"}}</p>{{/if}}
+  </aside>
+</section>
+<footer class="form-footer">
+  <button type="button" data-action="copyLink"><i class="fa-solid fa-link"></i> {{localize "SHOWRUNNER.Pieces.CopyLink"}}</button>
+  <button type="button" data-action="refresh"><i class="fa-solid fa-rotate"></i> {{localize "SHOWRUNNER.Pieces.Refresh"}}</button>
+</footer>
+</div>

@@ -1,0 +1,82 @@
+import { type Piece } from './model.js';
+import { renderPiece } from './render.js';
+import { onPageChange, readLayout } from './store.js';
+
+/** /stream?showrunner is ours. A plain /stream stays Foundry's, so other modules keep working. */
+export const isOurPage = (): boolean => game.view === 'stream' && new URLSearchParams(location.search).has('showrunner');
+
+export function startStreamPage(): void {
+  document.body.classList.add('sr-page');
+  const host = document.createElement('div');
+  host.id = 'sr-host';
+  if (new URLSearchParams(location.search).has('guides')) host.classList.add('sr-guides');
+  document.body.append(host);
+
+  let refresh = -1;
+  let everything = true;
+  let scheduled = false;
+  let running = false;
+  const dirty = new Set<string>();
+  /** How each piece was set up when last drawn: a still piece must not change because another one did. */
+  const drawn = new Map<string, string>();
+
+  /** Many changes arrive together (a hit, its message, its effects): draw them once. */
+  const schedule = (): void => {
+    if (scheduled || running) return;
+    scheduled = true;
+    setTimeout(() => void draw(), 30);
+  };
+
+  async function draw(): Promise<void> {
+    scheduled = false;
+    running = true;
+    const { data, pieces } = readLayout();
+    const all = everything;
+    const touched = new Set(dirty);
+    const refreshed = data.refresh !== refresh;
+    everything = false;
+    dirty.clear();
+    refresh = data.refresh;
+
+    const wanted = (piece: Piece): boolean => {
+      if (refreshed || !find(piece.key) || drawn.get(piece.key) !== JSON.stringify(piece)) return true;
+      return piece.block.live && touched.has(piece.actorId ?? piece.block.kind);
+    };
+    try {
+      if (all) for (const old of [...host.children]) if (!pieces.some((p) => p.key === (old as HTMLElement).dataset.piece)) old.remove();
+      for (const piece of pieces.filter(wanted)) {
+        const next = await renderPiece(piece);
+        drawn.set(piece.key, JSON.stringify(piece));
+        const old = find(piece.key);
+        if (old) old.replaceWith(next);
+        else host.append(next);
+        if (piece.block.kind === 'chat') next.scrollTop = next.scrollHeight;
+      }
+    } catch (error) {
+      console.error('Showrunner | The page could not be updated', error);
+    } finally {
+      running = false;
+      if (everything || dirty.size) schedule();
+    }
+  }
+
+  const find = (key: string): HTMLElement | null => host.querySelector(`[data-piece="${CSS.escape(key)}"]`);
+  const mark = (name: string | undefined): void => {
+    if (!name) return;
+    dirty.add(name);
+    schedule();
+  };
+  /** An unlinked token has its own actor: it must not repaint the original character. */
+  const markActor = (actor: any): void => { if (actor?.documentName === 'Actor' && !actor.isToken) mark(actor.id); };
+
+  Hooks.on('updateActor', markActor);
+  for (const action of ['create', 'update', 'delete']) {
+    Hooks.on(`${action}Item`, (item: any) => markActor(item.actor));
+    Hooks.on(`${action}ActiveEffect`, (effect: any) => markActor(effect.parent?.documentName === 'Item' ? effect.parent.actor : effect.parent));
+    Hooks.on(`${action}ChatMessage`, () => mark('chat'));
+    Hooks.on(`${action}Combat`, () => mark('turns'));
+    Hooks.on(`${action}Combatant`, () => mark('turns'));
+  }
+  onPageChange(() => { everything = true; schedule(); });
+  schedule();
+}

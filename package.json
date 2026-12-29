@@ -1,0 +1,18 @@
+{
+  "name": "showrunner",
+  "version": "0.0.1",
+  "description": "Pick the game data you want, place it in OBS, direct your show from Foundry VTT.",
+  "type": "module",
+  "author": "therealsega87",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "test": "vitest run",
+    "deploy": "node scripts/deploy.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^3.2.7"
+  },
+  "private": true
+}

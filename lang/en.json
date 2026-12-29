@@ -1,0 +1,124 @@
+{
+  "SHOWRUNNER": {
+    "Open": "Showrunner: pieces",
+    "Hint": "Choose what to share with OBS.",
+    "Copied": "Copied: {text}",
+    "Kind": {
+      "data": "Character data",
+      "chat": "Chat",
+      "turns": "Turn order",
+      "text": "Text"
+    },
+    "Pieces": {
+      "Title": "Showrunner: Pieces",
+      "Add": "Add",
+      "Mine": "My blocks",
+      "None": "Nothing yet.",
+      "Empty": "The page is empty. Add only what you want on screen.",
+      "Start": "Add a block to begin. Nothing is required.",
+      "PageHint": "This is the page OBS reads. Adding or removing a piece never moves the others.",
+      "Moved": "No room for the new size: moved {names}. Update the crop in OBS.",
+      "Full": "The page is full: some pieces are not shown.",
+      "Delete": "Delete block",
+      "DeleteText": "Delete \"{name}\"? Its crops in OBS will show nothing.",
+      "CopyLink": "Copy the address for OBS",
+      "Refresh": "Update still pieces now"
+    },
+    "Crop": {
+      "Piece": "Crop for OBS",
+      "Left": "Left",
+      "Top": "Top",
+      "Right": "Right",
+      "Bottom": "Bottom"
+    },
+    "Block": {
+      "General": "Block",
+      "Name": "Name",
+      "Size": "Size",
+      "Live": "Live",
+      "LiveHint": "Off: it changes only when you update it.",
+      "Actors": "Characters",
+      "NoActors": "No characters in this world.",
+      "Fields": "What it shows",
+      "NoFields": "Pick from the catalogue below.",
+      "Catalogue": "Catalogue",
+      "Search": "Search",
+      "AddPath": "Add path",
+      "Up": "Move up",
+      "Remove": "Remove",
+      "Messages": "Messages",
+      "HowMany": "How many",
+      "RollsOnly": "Rolls only",
+      "Secrets": "Whispers and secret rolls are never shown.",
+      "Text": "Text",
+      "Look": "Look",
+      "Columns": "Columns",
+      "Labels": "Labels",
+      "Box": "Boxes",
+      "Align": "Align",
+      "Font": "Font",
+      "FontSize": "Font size",
+      "Color": "Color"
+    },
+    "Labels": {
+      "none": "None",
+      "before": "Before",
+      "above": "Above"
+    },
+    "Box": {
+      "none": "None",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "Align": {
+      "left": "Left",
+      "center": "Center",
+      "right": "Right"
+    },
+    "Group": {
+      "Identity": "Identity",
+      "Health": "Health",
+      "Combat": "Combat",
+      "Scores": "Ability scores",
+      "Modifiers": "Modifiers",
+      "Saves": "Saving throws",
+      "State": "State",
+      "Spells": "Spell slots"
+    },
+    "Field": {
+      "Name": "Name",
+      "Portrait": "Portrait",
+      "Token": "Token image",
+      "Player": "Player",
+      "Conditions": "Conditions",
+      "Classes": "Classes and levels",
+      "Level": "Level",
+      "Species": "Species",
+      "HpBar": "HP bar",
+      "Hp": "HP",
+      "HpFull": "HP and maximum",
+      "HpMax": "Maximum HP",
+      "HpTemp": "Temporary HP",
+      "DeathSaves": "Death saves",
+      "Ac": "Armor Class",
+      "SpellDc": "Spell save DC",
+      "Initiative": "Initiative",
+      "Speed": "Speed",
+      "Prof": "Proficiency",
+      "Perception": "Passive Perception",
+      "Inspiration": "Inspiration",
+      "Exhaustion": "Exhaustion",
+      "Slots": "Slots, level",
+      "PactSlots": "Pact slots",
+      "Bar1": "Token bar 1",
+      "Bar2": "Token bar 2",
+      "Bar1Value": "Bar 1 value",
+      "Bar2Value": "Bar 2 value"
+    },
+    "Short": {
+      "HP": "HP",
+      "AC": "AC",
+      "DC": "DC"
+    }
+  }
+}
