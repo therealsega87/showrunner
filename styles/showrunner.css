@@ -36,10 +36,13 @@ body.sr-page > :not(#sr-host) { display: none !important; }
 .sr-chat.sr-box-none > .chat-message.message { color: #efe6d8; }
 @media (prefers-reduced-motion: reduce) { .sr-fill { transition: none; } }
 
+/* The game page of the OBS user: only the map and what is drawn over it, such as dice and transitions. */
+body.sr-clean-game :is(#ui-left, #ui-middle, #ui-right, #ui-top, #pause, #notifications, #tooltip, #context-menu, #camera-views, .application, .app.window-app, .tour-overlay, .tour-center-step, .tour-fadeout) { display: none !important; }
+
 /* The editor. */
 .showrunner .window-content { overflow: hidden; }
 .sr-window { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
-.sr-editor { display: grid; grid-template-columns: 210px minmax(0, 1fr) 320px; gap: 12px; flex: 1; min-height: 0; }
+.sr-editor { display: grid; grid-template-columns: 230px minmax(0, 1fr) 320px; gap: 12px; flex: 1; min-height: 0; }
 .sr-editor > * { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
 .sr-editor > * > * { flex: 0 0 auto; }
 .sr-editor fieldset { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -63,3 +66,7 @@ body.sr-page > :not(#sr-host) { display: none !important; }
 .sr-path button { width: auto; }
 .sr-crops td, .sr-crops th { padding: 3px 8px; }
 .sr-crops td:not(:first-child), .sr-crops th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.sr-avatar { display: flex; align-items: baseline; gap: 6px; opacity: 0.75; }
+.sr-avatar.found { opacity: 1; }
+.sr-avatar.found i { color: #4fae5b; }
+.sr-avatar code { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: text; }

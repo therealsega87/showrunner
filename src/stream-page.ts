@@ -1,6 +1,7 @@
 import { type Piece } from './model.js';
-import { renderPiece } from './render.js';
-import { onPageChange, readLayout } from './store.js';
+import { forgetAvatars } from './avatar.js';
+import { patchData, renderPiece } from './render.js';
+import { onStoreChange, readAvatarFolder, readLayout } from './store.js';
 
 /** /stream?showrunner is ours. A plain /stream stays Foundry's, so other modules keep working. */
 export const isOurPage = (): boolean => game.view === 'stream' && new URLSearchParams(location.search).has('showrunner');
@@ -31,23 +32,35 @@ export function startStreamPage(): void {
     scheduled = false;
     running = true;
     const { data, pieces } = readLayout();
+    const folder = readAvatarFolder();
+    const setup = (piece: Piece): string => JSON.stringify([piece, piece.block.fields.includes('avatar') ? folder : '']);
     const all = everything;
     const touched = new Set(dirty);
     const refreshed = data.refresh !== refresh;
     everything = false;
     dirty.clear();
     refresh = data.refresh;
+    if (refreshed) forgetAvatars();
 
     const wanted = (piece: Piece): boolean => {
-      if (refreshed || !find(piece.key) || drawn.get(piece.key) !== JSON.stringify(piece)) return true;
+      if (refreshed || !find(piece.key) || drawn.get(piece.key) !== setup(piece)) return true;
       return piece.block.live && touched.has(piece.actorId ?? piece.block.kind);
     };
     try {
       if (all) for (const old of [...host.children]) if (!pieces.some((p) => p.key === (old as HTMLElement).dataset.piece)) old.remove();
       for (const piece of pieces.filter(wanted)) {
-        const next = await renderPiece(piece);
-        drawn.set(piece.key, JSON.stringify(piece));
+        let next: HTMLElement;
+        try {
+          next = await renderPiece(piece);
+        } catch (error) {
+          // One broken piece must not take the others off the air.
+          console.error(`Showrunner | "${piece.block.name}" could not be drawn`, error);
+          continue;
+        }
+        const same = drawn.get(piece.key) === setup(piece);
+        drawn.set(piece.key, setup(piece));
         const old = find(piece.key);
+        if (old && same && piece.block.kind === 'data' && patchData(old, next)) continue;
         if (old) old.replaceWith(next);
         else host.append(next);
         if (piece.block.kind === 'chat') next.scrollTop = next.scrollHeight;
@@ -77,6 +90,6 @@ export function startStreamPage(): void {
     Hooks.on(`${action}Combat`, () => mark('turns'));
     Hooks.on(`${action}Combatant`, () => mark('turns'));
   }
-  onPageChange(() => { everything = true; schedule(); });
+  onStoreChange(() => { everything = true; schedule(); });
   schedule();
 }

@@ -1,11 +1,19 @@
-import { createBlock, cropOf, KINDS, type Block, type BlockKind, type Layout, type PageData } from '../model.js';
+import { customAvatar, ensureAvatarFolder, forgetAvatars } from '../avatar.js';
+import { addBlock, avatarFile, createBlock, cropOf, KINDS, type Block, type BlockKind, type Layout, type PageData } from '../model.js';
 import { renderPiece } from '../render.js';
-import { MODULE_ID, onPageChange, readLayout, writePage } from '../store.js';
+import { MODULE_ID, onStoreChange, readAvatarFolder, readGameView, readLayout, writeAvatarFolder, writeGameView, writePage } from '../store.js';
 import { PATH_PREFIX, t } from '../systems/adapter.js';
 import { adapter } from '../systems/index.js';
 
 const ICONS: Record<BlockKind, string> = { data: 'fa-user', chat: 'fa-comments', turns: 'fa-list-ol', text: 'fa-font' };
 const FONTS = ['Signika', 'Modesto Condensed', 'Amiri', 'Bruno Ace'];
+
+/** One click for the usual pieces. Shown only when the game system has the field. */
+const PRESETS = [
+  { id: 'avatar', icon: 'fa-image-portrait', fields: ['avatar'], width: 240, height: 240 },
+  { id: 'hpBar', icon: 'fa-heart', fields: ['hpBar'], width: 320, height: 40 },
+  { id: 'ac', icon: 'fa-shield-halved', fields: ['ac'], width: 120, height: 80 },
+] as const;
 
 let app: any = null;
 let PiecesApp: any = null;
@@ -20,6 +28,7 @@ function define(): any {
       position: { width: 1240, height: 760 },
       actions: {
         add(this: any, _e: Event, el: HTMLElement) { return this.add(el.dataset.kind as BlockKind); },
+        addPreset(this: any, _e: Event, el: HTMLElement) { return this.addPreset(el.dataset.preset); },
         select(this: any, _e: Event, el: HTMLElement) { this.selected = el.dataset.id; return this.render(); },
         remove(this: any) { return this.removeSelected(); },
         addField(this: any, _e: Event, el: HTMLElement) { return this.edit((b: Block) => { b.fields.push(el.dataset.field!); }); },
@@ -35,7 +44,8 @@ function define(): any {
           const path = input.value.trim();
           if (path) return this.edit((b: Block) => { b.fields.push(PATH_PREFIX + path); });
         },
-        refresh(this: any) { return this.save({ ...this.layout.data, refresh: this.layout.data.refresh + 1 }); },
+        refresh(this: any) { forgetAvatars(); return this.change((data: PageData) => { data.refresh++; }); },
+        copyGame(this: any) { return copy(`${location.origin}${foundry.utils.getRoute('game')}`); },
         copyLink(this: any) { return copy(`${location.origin}${foundry.utils.getRoute('stream')}?showrunner`); },
         copyCrop(this: any, _e: Event, el: HTMLElement) { return copy(el.dataset.crop!); },
       },
@@ -50,25 +60,49 @@ function define(): any {
 
     get block(): Block | undefined { return this.layout.data.blocks.find((b: Block) => b.id === this.selected); }
 
+    #queue: Promise<unknown> = Promise.resolve();
+
+    /** One change at a time, each on the latest data: two quick edits must not undo each other. */
+    change(fn: (data: PageData) => void): Promise<void> {
+      const next = this.#queue.then(async () => {
+        const data = foundry.utils.deepClone(readLayout().data) as PageData;
+        fn(data);
+        await this.save(data);
+      });
+      this.#queue = next.catch(() => undefined);
+      return next;
+    }
+
     async save(data: PageData): Promise<void> {
       const layout = await writePage(data);
       const names = (keys: string[]): string => layout.pieces.filter((p) => keys.includes(p.key)).map((p) => pieceName(p.block, p.actorId)).join(', ');
       if (layout.moved.length) ui.notifications.warn(game.i18n.format('SHOWRUNNER.Pieces.Moved', { names: names(layout.moved) }));
+      if (layout.resized.length) ui.notifications.info(game.i18n.format('SHOWRUNNER.Pieces.Resized', { names: names(layout.resized) }));
+      if (layout.reused.length) ui.notifications.warn(game.i18n.format('SHOWRUNNER.Pieces.Reused', { names: names(layout.reused) }));
       if (layout.unplaced.length) ui.notifications.error(t('Pieces.Full'));
     }
 
     async edit(change: (block: Block) => void): Promise<void> {
-      const data = foundry.utils.deepClone(this.layout.data) as PageData;
-      const block = data.blocks.find((b) => b.id === this.selected);
-      if (!block) return;
-      change(block);
-      await this.save(data);
+      const id = this.selected;
+      await this.change((data) => {
+        const block = data.blocks.find((b) => b.id === id);
+        if (block) change(block);
+      });
     }
 
-    async add(kind: BlockKind): Promise<void> {
-      const block = createBlock(kind, foundry.utils.randomID(), t(`Kind.${kind}`));
+    async add(kind: BlockKind, extra: Partial<Block> = {}): Promise<void> {
+      const block = { ...createBlock(kind, foundry.utils.randomID(), t(`Kind.${kind}`)), ...extra };
       this.selected = block.id;
-      await this.save({ ...this.layout.data, blocks: [...this.layout.data.blocks, block] });
+      await this.change((data) => { data.blocks = addBlock(data, block).blocks; });
+    }
+
+    async addPreset(id: string): Promise<void> {
+      const preset = PRESETS.find((p) => p.id === id);
+      if (!preset) return;
+      const party = game.users.filter((u: any) => !u.isGM && u.character).map((u: any) => u.character.id);
+      const owned = game.actors.filter((a: any) => a.type === 'character' && a.hasPlayerOwner).map((a: any) => a.id);
+      const { fields, width, height } = preset;
+      await this.add('data', { name: t(`Preset.${id}`), fields: [...fields], actors: party.length ? party : owned, width, height });
     }
 
     async removeSelected(): Promise<void> {
@@ -80,7 +114,7 @@ function define(): any {
       });
       if (!yes) return;
       this.selected = null;
-      await this.save({ ...this.layout.data, blocks: this.layout.data.blocks.filter((b: Block) => b.id !== block.id) });
+      await this.change((data) => { data.blocks = data.blocks.filter((b) => b.id !== block.id); });
     }
 
     async _prepareContext(): Promise<object> {
@@ -94,7 +128,15 @@ function define(): any {
         name, fields: fields.filter((f) => f.group === name && !block?.fields.includes(f.id)),
       })).filter((g) => g.fields.length);
       const choices = (values: readonly string[], prefix: string): object[] => values.map((value) => ({ value, label: prefix ? t(`${prefix}.${value}`) : value }));
+      const showsAvatar = block?.kind === 'data' && block.fields.includes('avatar');
+      const avatars = showsAvatar ? await Promise.all(block!.actors.map((id) => game.actors.get(id)).filter(Boolean).map(async (a: any) => ({
+        file: avatarFile(a.name), found: !!await customAvatar(a),
+      }))) : [];
+      const view = readGameView();
       return {
+        presets: PRESETS.filter((p) => p.fields.every((id) => fields.some((f) => f.id === id))).map((p) => ({ ...p, label: t(`Preset.${p.id}`) })),
+        view, showsAvatar, avatars, avatarFolder: readAvatarFolder(),
+        users: [{ value: '', label: t('Game.NoUser') }, ...game.users.filter((u: any) => !u.isGM).map((u: any) => ({ value: u.id, label: u.name }))],
         kinds: KINDS.map((kind) => ({ kind, icon: ICONS[kind], label: t(`Kind.${kind}`) })),
         blocks: blocks.map((b: Block) => ({
           id: b.id, name: b.name, icon: ICONS[b.kind], active: b.id === this.selected,
@@ -120,9 +162,14 @@ function define(): any {
 
     async _onRender(context: object, options: object): Promise<void> {
       await super._onRender(context, options);
-      this.#unsubscribe ??= onPageChange(() => void this.render());
+      this.#unsubscribe ??= onStoreChange(() => void this.render());
       const root = this.element as HTMLFormElement;
       root.querySelectorAll('[data-save]').forEach((input) => input.addEventListener('change', () => void this.saveForm()));
+      root.querySelectorAll('[data-save-game]').forEach((input) => input.addEventListener('change', () => void this.saveGame()));
+      root.querySelector('[name="avatarFolder"]')?.addEventListener('change', (event) => {
+        forgetAvatars();
+        void writeAvatarFolder((event.target as HTMLInputElement).value);
+      });
       const search = root.querySelector('[name="search"]') as HTMLInputElement | null;
       search?.addEventListener('input', () => { this.search = search.value; this.filter(); });
       this.filter();
@@ -148,6 +195,11 @@ function define(): any {
         group.hidden = !any;
         if (query) group.open = true;
       });
+    }
+
+    async saveGame(): Promise<void> {
+      const input = (name: string): HTMLInputElement => this.element.querySelector(`[name="${name}"]`);
+      await writeGameView({ userId: input('gameUser').value, clean: input('gameClean').checked, hide: input('gameHide').value });
     }
 
     async saveForm(): Promise<void> {
@@ -194,6 +246,8 @@ export async function openPieces(): Promise<any> {
   if (!game.user.isGM) return null;
   PiecesApp ??= define();
   if (app?.rendered) { app.bringToFront(); return app; }
+  forgetAvatars();
+  void ensureAvatarFolder();
   app = new PiecesApp();
   return app.render(true);
 }

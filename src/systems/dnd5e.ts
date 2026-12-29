@@ -34,7 +34,7 @@ export const dnd5e: SystemAdapter = {
     field('perception', 'State', 'Perception'),
     field('inspiration', 'State', 'Inspiration'),
     field('exhaustion', 'State', 'Exhaustion'),
-    ...Array.from({ length: 9 }, (_, i) => ({ ...field(`slots.${i + 1}`, 'Spells', 'Slots', String(i + 1)), label: `${field('x', 'Spells', 'Slots').label} ${i + 1}` })),
+    ...Array.from({ length: 9 }, (_, i) => ({ ...field(`slots.${i + 1}`, 'Spells', 'Slots', String(i + 1)), label: game.i18n.format('SHOWRUNNER.Field.Slots', { level: i + 1 }) })),
     field('slots.pact', 'Spells', 'PactSlots', 'PACT'),
   ],
   read(actor, id): Value | null {

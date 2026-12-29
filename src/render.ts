@@ -1,3 +1,4 @@
+import { customAvatar } from './avatar.js';
 import type { Piece } from './model.js';
 import { PATH_PREFIX } from './systems/adapter.js';
 import { adapter } from './systems/index.js';
@@ -20,7 +21,7 @@ export async function renderPiece(piece: Piece): Promise<HTMLElement> {
     left: `${piece.x}px`, top: `${piece.y}px`, width: `${piece.width}px`, height: `${piece.height}px`,
     fontFamily: `"${style.font.replace(/"/g, '')}", sans-serif`, fontSize: `${style.size}px`, color: style.color,
   });
-  if (block.kind === 'data') renderData(element, piece);
+  if (block.kind === 'data') await renderData(element, piece);
   if (block.kind === 'text') element.append(make('div', 'sr-text', block.text));
   if (block.kind === 'turns') renderTurns(element);
   if (block.kind === 'chat') {
@@ -31,7 +32,7 @@ export async function renderPiece(piece: Piece): Promise<HTMLElement> {
   return element;
 }
 
-function renderData(element: HTMLElement, piece: Piece): void {
+async function renderData(element: HTMLElement, piece: Piece): Promise<void> {
   const actor = game.actors.get(piece.actorId);
   if (!actor) return;
   const system = adapter();
@@ -44,7 +45,7 @@ function renderData(element: HTMLElement, piece: Piece): void {
     cell.dataset.field = id;
     if (value.image) {
       const img = document.createElement('img');
-      img.src = value.image;
+      img.src = (id === 'avatar' && await customAvatar(actor)) || value.image;
       img.alt = '';
       cell.classList.add('sr-image');
       cell.append(img);
@@ -63,6 +64,29 @@ function renderData(element: HTMLElement, piece: Piece): void {
     }
     element.append(cell);
   }
+  // Images take the room that is left, whatever their real size. Text and bars keep theirs.
+  const cells = [...element.children];
+  const { columns } = piece.block.style;
+  if (cells.some((c) => c.classList.contains('sr-image'))) {
+    const rows = Array.from({ length: Math.ceil(cells.length / columns) }, (_, i) => cells.slice(i * columns, (i + 1) * columns));
+    element.style.gridTemplateRows = rows.map((row) => (row.some((c) => c.classList.contains('sr-image')) ? 'minmax(0, 1fr)' : 'auto')).join(' ');
+  }
+}
+
+/** Brings a drawn data piece up to date without rebuilding it, so bars slide and images do not blink. */
+export function patchData(old: HTMLElement, next: HTMLElement): boolean {
+  const before = [...old.children] as HTMLElement[];
+  const after = [...next.children] as HTMLElement[];
+  if (before.length !== after.length || before.some((c, i) => c.dataset.field !== after[i].dataset.field || c.className !== after[i].className)) return false;
+  before.forEach((cell, i) => {
+    const fill = cell.querySelector<HTMLElement>('.sr-fill');
+    const newFill = after[i].querySelector<HTMLElement>('.sr-fill');
+    if (fill && newFill) {
+      fill.style.width = newFill.style.width;
+      fill.parentElement!.dataset.level = newFill.parentElement!.dataset.level;
+    } else if (!cell.isEqualNode(after[i])) cell.replaceChildren(...after[i].childNodes);
+  });
+  return true;
 }
 
 function renderTurns(element: HTMLElement): void {

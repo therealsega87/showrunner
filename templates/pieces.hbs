@@ -3,6 +3,7 @@
   <aside class="sr-left">
     <fieldset>
       <legend>{{localize "SHOWRUNNER.Pieces.Add"}}</legend>
+      {{#each presets}}<button type="button" data-action="addPreset" data-preset="{{id}}"><i class="fa-solid {{icon}}"></i> {{label}}</button>{{/each}}
       {{#each kinds}}<button type="button" data-action="add" data-kind="{{kind}}"><i class="fa-solid {{icon}}"></i> {{label}}</button>{{/each}}
     </fieldset>
     <fieldset>
@@ -10,6 +11,14 @@
       {{#each blocks}}
       <a class="sr-row {{#if active}}active{{/if}}" data-action="select" data-id="{{id}}"><i class="fa-solid {{icon}}"></i> <span>{{name}}</span> <small>{{count}}</small></a>
       {{else}}<p class="hint">{{localize "SHOWRUNNER.Pieces.None"}}</p>{{/each}}
+    </fieldset>
+    <fieldset>
+      <legend>{{localize "SHOWRUNNER.Game.Title"}}</legend>
+      <label for="sr-game-user">{{localize "SHOWRUNNER.Game.User"}}</label>
+      <select id="sr-game-user" name="gameUser" data-save-game>{{selectOptions users selected=view.userId valueAttr="value" labelAttr="label"}}</select>
+      <label class="checkbox"><input type="checkbox" name="gameClean" {{checked view.clean}} data-save-game> <span>{{localize "SHOWRUNNER.Game.Clean"}}<small>{{localize "SHOWRUNNER.Game.CleanHint"}}</small></span></label>
+      <label for="sr-game-hide">{{localize "SHOWRUNNER.Game.Hide"}}</label>
+      <input type="text" id="sr-game-hide" name="gameHide" value="{{view.hide}}" placeholder="#combat-dock" data-save-game>
     </fieldset>
   </aside>
 
@@ -46,6 +55,14 @@
         <button type="button" class="icon fa-solid fa-xmark" data-action="removeField" data-field="{{id}}" aria-label="{{localize "SHOWRUNNER.Block.Remove"}}"></button></div>
       {{else}}<p class="hint">{{localize "SHOWRUNNER.Block.NoFields"}}</p>{{/each}}
     </fieldset>
+    {{#if showsAvatar}}
+    <fieldset>
+      <legend>{{localize "SHOWRUNNER.Avatar.Title"}}</legend>
+      <file-picker name="avatarFolder" type="folder" value="{{avatarFolder}}"></file-picker>
+      {{#each avatars}}<div class="sr-avatar {{#if found}}found{{/if}}"><i class="fa-solid {{#if found}}fa-check{{else}}fa-minus{{/if}}"></i> <code>{{file}}</code> <small>{{#if found}}{{localize "SHOWRUNNER.Avatar.Found"}}{{else}}{{localize "SHOWRUNNER.Avatar.Missing"}}{{/if}}</small></div>{{/each}}
+      <p class="hint">{{localize "SHOWRUNNER.Avatar.Hint"}}</p>
+    </fieldset>
+    {{/if}}
     <fieldset class="sr-catalogue">
       <legend>{{localize "SHOWRUNNER.Block.Catalogue"}}</legend>
       <input type="search" name="search" value="{{search}}" placeholder="{{localize "SHOWRUNNER.Block.Search"}}">
@@ -86,6 +103,7 @@
   </aside>
 </section>
 <footer class="form-footer">
+  <button type="button" data-action="copyGame"><i class="fa-solid fa-map"></i> {{localize "SHOWRUNNER.Game.Copy"}}</button>
   <button type="button" data-action="copyLink"><i class="fa-solid fa-link"></i> {{localize "SHOWRUNNER.Pieces.CopyLink"}}</button>
   <button type="button" data-action="refresh"><i class="fa-solid fa-rotate"></i> {{localize "SHOWRUNNER.Pieces.Refresh"}}</button>
 </footer>

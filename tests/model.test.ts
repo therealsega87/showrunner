@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrange, cleanPage, createBlock, cropOf, emptyPage, overlaps, PAGE, type Block, type PageData } from '../src/model.js';
+import { addBlock, arrange, avatarFile, cleanFolder, cleanGameView, cleanPage, createBlock, cropOf, emptyPage, overlaps, PAGE, type Block, type PageData } from '../src/model.js';
 import { isPublic } from '../src/secrets.js';
 
 const data = (id: string, actors: string[], width = 240, height = 200): Block => ({ ...createBlock('data', id, id), actors, width, height });
@@ -49,10 +49,24 @@ describe('places', () => {
     expect(at(after, 'b:1')).toMatchObject({ x: at(before, 'b:1')!.x, y: at(before, 'b:1')!.y });
   });
 
+  it('says when a piece keeps its place but needs a new crop', () => {
+    const before = arrange(page(data('a', ['1'])));
+    const after = arrange({ ...before.data, blocks: [data('a', ['1'], 400, 200)] });
+    expect([after.resized, after.moved]).toEqual([['a:1'], []]);
+  });
+
+  it('never puts a new block in the crop of a deleted one while there is other room', () => {
+    const before = arrange(page(data('old', ['1'])));
+    const after = arrange({ ...before.data, blocks: [data('new', ['1'])] });
+    expect(overlaps(at(after, 'new:1')!, at(before, 'old:1')!)).toBe(false);
+    expect(after.reused).toEqual([]);
+  });
+
   it('uses reserved room only when the page is full, and reports what does not fit', () => {
     const full = arrange(page(data('a', ['1', '2'], 960, 1080)));
     const swap = arrange({ ...full.data, blocks: [data('a', ['1'], 960, 1080), data('b', ['1', '2'], 960, 1080)] });
     expect(at(swap, 'b:1')).toMatchObject({ x: 960, y: 0 });
+    expect(swap.reused).toEqual(['b:1']);
     expect(swap.unplaced).toEqual(['b:2']);
   });
 
@@ -85,4 +99,22 @@ it('keeps whispers and secret rolls off the page', () => {
   expect(isPublic({ whisper: [] })).toBe(true);
   expect(isPublic({ whisper: ['gm'] })).toBe(false);
   expect(isPublic({ whisper: [], blind: true })).toBe(false);
+});
+
+it('names the custom avatar after the character', () => {
+  expect(avatarFile('Akra')).toBe('akra_obs.webp');
+  expect(avatarFile(" Sir Élan  d'Orò (PG) ")).toBe('sir_elan_doro_pg_obs.webp');
+});
+
+it('reads damaged game view settings', () => {
+  expect(cleanGameView(null)).toEqual({ userId: '', clean: true, hide: '' });
+  expect(cleanGameView({ userId: 4, clean: false, hide: ' #x ' })).toEqual({ userId: '', clean: false, hide: '#x' });
+  expect(cleanFolder('/a/b/')).toBe('a/b');
+});
+
+it('makes a new chat shorter instead of leaving it out', () => {
+  const crowded = arrange(page(data('a', ['1'], 1920, 500))).data;
+  const layout = arrange(addBlock(crowded, createBlock('chat', 'c', '')));
+  expect(at(layout, 'c')).toMatchObject({ y: 500, height: 550 });
+  expect(addBlock(emptyPage(), createBlock('chat', 'c', '')).blocks[0].height).toBe(700);
 });

@@ -36,6 +36,7 @@ export const bar = (value: unknown, max: unknown): Value | null =>
 /** Fields every system has, plus any data path typed by the GM. */
 export const commonFields = (): Field[] => [
   field('name', 'Identity', 'Name'),
+  field('avatar', 'Identity', 'Avatar'),
   field('portrait', 'Identity', 'Portrait'),
   field('token', 'Identity', 'Token'),
   field('player', 'Identity', 'Player'),
@@ -49,6 +50,8 @@ export function readCommon(actor: any, id: string): Value | null {
   }
   switch (id) {
     case 'name': return word(actor.name);
+    // The custom image, when there is one, is added while drawing.
+    case 'avatar':
     case 'portrait': return image(actor.img);
     case 'token': return image(actor.prototypeToken?.texture?.src);
     case 'player': return word(game.users.find((u: any) => u.character?.id === actor.id)?.name);

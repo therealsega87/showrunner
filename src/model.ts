@@ -47,7 +47,16 @@ export interface PageData {
 }
 
 export interface Piece extends Rect { key: string; block: Block; actorId: string | null }
-export interface Layout { data: PageData; pieces: Piece[]; moved: string[]; unplaced: string[] }
+export interface Layout {
+  data: PageData;
+  pieces: Piece[];
+  moved: string[];
+  /** Same spot, new size: the crop in OBS needs its new numbers. */
+  resized: string[];
+  /** Placed where a removed piece used to be, because the page had no other room: an old crop may show them. */
+  reused: string[];
+  unplaced: string[];
+}
 
 const SIZES: Record<BlockKind, [number, number]> = { data: [320, 120], chat: [380, 700], turns: [300, 420], text: [400, 80] };
 
@@ -91,14 +100,16 @@ export function findSpot(width: number, height: number, taken: Rect[]): Point | 
 export function arrange(source: PageData): Layout {
   const wanted = source.blocks.flatMap((block) => owners(block).map((actorId) => ({ key: pieceKey(block.id, actorId), block, actorId })));
   const active = new Set(wanted.map((w) => w.key));
-  const blockIds = new Set(source.blocks.map((b) => b.id));
   const kept: Record<string, Rect> = {};
   const reserved: Record<string, Rect> = {};
   const waiting: typeof wanted = [];
   const moved: string[] = [];
+  const resized: string[] = [];
+  const reused: string[] = [];
 
+  // Deleted blocks keep their room too: their crops may still be in OBS and must not show something else.
   for (const [key, rect] of Object.entries(source.places)) {
-    if (!active.has(key) && blockIds.has(key.split(':')[0])) reserved[key] = rect;
+    if (!active.has(key)) reserved[key] = rect;
   }
   // Pieces whose size did not change always win over the ones that grew.
   const sameSize = (w: (typeof wanted)[number]): boolean => {
@@ -108,20 +119,23 @@ export function arrange(source: PageData): Layout {
   for (const w of [...wanted.filter(sameSize), ...wanted.filter((x) => !sameSize(x))]) {
     const old = source.places[w.key];
     const rect = old && { x: old.x, y: old.y, width: w.block.width, height: w.block.height };
-    if (rect && inside(rect) && ![...Object.values(kept), ...Object.values(reserved)].some((r) => overlaps(rect, r))) kept[w.key] = rect;
-    else waiting.push(w);
+    if (rect && inside(rect) && ![...Object.values(kept), ...Object.values(reserved)].some((r) => overlaps(rect, r))) {
+      kept[w.key] = rect;
+      if (!sameSize(w)) resized.push(w.key);
+    } else waiting.push(w);
   }
 
   const unplaced: string[] = [];
   for (const w of waiting) {
     const { width, height } = w.block;
-    // The room of unticked characters is used only when nothing else is left.
+    // The room of removed pieces is used only when nothing else is left.
     let spot = findSpot(width, height, [...Object.values(kept), ...Object.values(reserved)]);
     if (!spot) {
       spot = findSpot(width, height, Object.values(kept));
       if (spot) {
         const rect = { ...spot, width, height };
         for (const [key, r] of Object.entries(reserved)) if (overlaps(rect, r)) delete reserved[key];
+        reused.push(w.key);
       }
     }
     if (!spot) { unplaced.push(w.key); continue; }
@@ -130,7 +144,20 @@ export function arrange(source: PageData): Layout {
   }
 
   const pieces = wanted.filter((w) => kept[w.key]).map((w) => ({ ...w, ...kept[w.key] }));
-  return { data: { ...source, places: { ...reserved, ...kept } }, pieces, moved, unplaced };
+  return { data: { ...source, places: { ...reserved, ...kept } }, pieces, moved, resized, reused, unplaced };
+}
+
+/** Adds a block. A tall one (chat, turns) gets shorter when the page has no room for its usual height. */
+export function addBlock(data: PageData, block: Block): PageData {
+  const fits = (b: Block): boolean => {
+    const { unplaced, reused } = arrange({ ...data, blocks: [...data.blocks, b] });
+    return ![...unplaced, ...reused].some((key) => key.split(':')[0] === b.id);
+  };
+  let added = block;
+  for (let height = block.height; height >= 200; height -= 50) {
+    if (fits({ ...block, height })) { added = { ...block, height }; break; }
+  }
+  return { ...data, blocks: [...data.blocks, added] };
 }
 
 /** The four numbers OBS asks for in Edit Transform. */
@@ -187,4 +214,25 @@ export function cleanPage(raw: unknown): PageData {
     places[key] = { x: r.x as number, y: r.y as number, width: r.width as number, height: r.height as number };
   }
   return { version: 1, blocks, places, refresh: whole(raw.refresh, 0, Number.MAX_SAFE_INTEGER, 0) };
+}
+
+/** How the /game page of the OBS user looks. */
+export interface GameView {
+  userId: string;
+  clean: boolean;
+  /** Extra CSS selectors, for what other modules draw. */
+  hide: string;
+}
+
+export const cleanGameView = (raw: unknown): GameView => {
+  const v = isObject(raw) ? raw : {};
+  return { userId: typeof v.userId === 'string' ? v.userId : '', clean: v.clean !== false, hide: typeof v.hide === 'string' ? v.hide.trim() : '' };
+};
+
+export const cleanFolder = (raw: unknown): string => (typeof raw === 'string' ? raw.trim().replace(/^\/+|\/+$/g, '') : '');
+
+/** "Sir Élan" looks for sir_elan_obs.webp. */
+export function avatarFile(name: string): string {
+  const plain = name.normalize('NFD').replace(/\p{M}/gu, '').replace(/['’]/g, '').toLowerCase();
+  return `${plain.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '')}_obs.webp`;
 }
