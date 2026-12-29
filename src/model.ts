@@ -165,10 +165,10 @@ export const cropOf = (r: Rect): { left: number; top: number; right: number; bot
   left: r.x, top: r.y, right: PAGE.width - r.x - r.width, bottom: PAGE.height - r.y - r.height,
 });
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
+export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+export const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
 const strings = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((s): s is string => typeof s === 'string' && s !== ''))] : []);
-function whole(v: unknown, min: number, max: number, fallback: number): number {
+export function whole(v: unknown, min: number, max: number, fallback: number): number {
   const n = Math.round(Number(v));
   return v === null || v === '' || !Number.isFinite(n) ? fallback : Math.min(max, Math.max(min, n));
 }
@@ -216,23 +216,39 @@ export function cleanPage(raw: unknown): PageData {
   return { version: 1, blocks, places, refresh: whole(raw.refresh, 0, Number.MAX_SAFE_INTEGER, 0) };
 }
 
-/** How the /game page of the OBS user looks. */
-export interface GameView {
-  userId: string;
-  clean: boolean;
-  /** Extra CSS selectors, for what other modules draw. */
-  hide: string;
-}
-
-export const cleanGameView = (raw: unknown): GameView => {
-  const v = isObject(raw) ? raw : {};
-  return { userId: typeof v.userId === 'string' ? v.userId : '', clean: v.clean !== false, hide: typeof v.hide === 'string' ? v.hide.trim() : '' };
-};
+/** Every piece as "x,y,width,height;...", the list the OBS script turns into crops. */
+export const cropList = (pieces: Rect[]): string => pieces.map((p) => [p.x, p.y, p.width, p.height].join(',')).join(';');
 
 export const cleanFolder = (raw: unknown): string => (typeof raw === 'string' ? raw.trim().replace(/^\/+|\/+$/g, '') : '');
 
-/** "Sir Élan" looks for sir_elan_obs.webp. */
-export function avatarFile(name: string): string {
-  const plain = name.normalize('NFD').replace(/\p{M}/gu, '').replace(/['’]/g, '').toLowerCase();
-  return `${plain.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '')}_obs.webp`;
+const IMAGES = ['webp', 'png', 'jpg', 'jpeg', 'avif', 'gif', 'svg'];
+const letters = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const decode = (s: string): string => { try { return decodeURIComponent(s); } catch { return s; } };
+
+/**
+ * Finds "name_obs" for each character among the files of a folder. Case, accents, spaces and the kind of image
+ * do not matter. The first name is enough when no other character shares it.
+ */
+export function matchAvatars(actors: { id: string; name: string }[], files: string[]): Record<string, string> {
+  const images = new Map<string, { path: string; rank: number }>();
+  for (const path of files) {
+    const match = /^(.+)\.([a-z]+)$/i.exec(decode(path.split('/').pop() ?? ''));
+    const rank = IMAGES.indexOf(match?.[2].toLowerCase() ?? '');
+    if (!match || rank < 0) continue;
+    const key = letters(match[1]);
+    const old = images.get(key);
+    if (!old || rank < old.rank) images.set(key, { path, rank });
+  }
+  const first = (name: string): string => letters(name.trim().split(/\s+/)[0] ?? '');
+  const found: Record<string, string> = {};
+  for (const { id, name } of actors) {
+    const alone = first(name) && actors.filter((a) => first(a.name) === first(name)).length === 1;
+    const image = (letters(name) && images.get(`${letters(name)}obs`)) || (alone && images.get(`${first(name)}obs`));
+    if (image) found[id] = image.path;
+  }
+  return found;
+}
+
+export function cleanAvatars(raw: unknown): Record<string, string> {
+  return Object.fromEntries(Object.entries(isObject(raw) ? raw : {}).filter((e): e is [string, string] => typeof e[1] === 'string' && !!e[1]));
 }

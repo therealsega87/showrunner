@@ -1,7 +1,7 @@
-import { onStoreChange, readGameView } from './store.js';
+import { isObserver, onStoreChange, readHiding } from './store.js';
 
 /**
- * Hides Foundry's interface on /game for the chosen OBS user. It follows the user and not the address,
+ * Hides Foundry's interface on /game for the observer, the user OBS logs in with. It follows the user and not the address,
  * because Foundry drops the address options when it asks to log in again.
  */
 export function startGameView(): void {
@@ -9,9 +9,8 @@ export function startGameView(): void {
   document.head.append(extra);
   let on = false;
   const apply = (): void => {
-    const { userId, clean, hide } = readGameView();
-    // Never on a GM: they would lose the controls needed to turn it off.
-    on = clean && !!userId && userId === game.user?.id && !game.user.isGM;
+    const { on: wanted, also: hide } = readHiding();
+    on = wanted && isObserver();
     document.body.classList.toggle('sr-clean-game', on);
     extra.textContent = '';
     if (!on || !hide) return;
@@ -22,7 +21,10 @@ export function startGameView(): void {
       console.warn(`Showrunner | "${hide}" is not a valid CSS selector`);
     }
   };
-  onStoreChange(apply);
+  // The names and pointers of the other users are drawn on the map itself.
+  const cursors = (): void => { if (canvas.controls?.cursors) canvas.controls.cursors.visible = !on; };
+  onStoreChange(() => { apply(); cursors(); });
+  Hooks.on('canvasReady', cursors);
   apply();
   // Foundry selects a player's tokens on its own. Left alone, the border is on air and only those tokens give vision.
   Hooks.on('controlToken', (token: any, controlled: boolean) => {

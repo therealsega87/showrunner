@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addBlock, arrange, avatarFile, cleanFolder, cleanGameView, cleanPage, createBlock, cropOf, emptyPage, overlaps, PAGE, type Block, type PageData } from '../src/model.js';
+import { addBlock, arrange, cleanFolder, cleanPage, createBlock, cropList, cropOf, emptyPage, matchAvatars, overlaps, PAGE, type Block, type PageData } from '../src/model.js';
 import { isPublic } from '../src/secrets.js';
 
 const data = (id: string, actors: string[], width = 240, height = 200): Block => ({ ...createBlock('data', id, id), actors, width, height });
@@ -101,15 +101,22 @@ it('keeps whispers and secret rolls off the page', () => {
   expect(isPublic({ whisper: [], blind: true })).toBe(false);
 });
 
-it('names the custom avatar after the character', () => {
-  expect(avatarFile('Akra')).toBe('akra_obs.webp');
-  expect(avatarFile(" Sir Élan  d'Orò (PG) ")).toBe('sir_elan_doro_pg_obs.webp');
+describe('avatars', () => {
+  const actors = [{ id: '1', name: 'Akra' }, { id: '2', name: "Sir Élan d'Orò" }, { id: '3', name: 'Bob Red' }, { id: '4', name: 'Bob Blue' }, { id: '5', name: 'Krusk the Bold' }];
+  it('finds name_obs whatever the case, accents, spaces or image type', () => {
+    expect(matchAvatars(actors, ['a/AKRA_OBS.png', 'a/Sir%20%C3%89lan%20d%27Or%C3%B2_obs.jpg'])).toEqual({ 1: 'a/AKRA_OBS.png', 2: 'a/Sir%20%C3%89lan%20d%27Or%C3%B2_obs.jpg' });
+  });
+  it('takes a first name only when it is not shared', () => {
+    expect(matchAvatars(actors, ['a/krusk_obs.webp', 'a/bob_obs.webp', 'a/bob_blue_obs.webp'])).toEqual({ 4: 'a/bob_blue_obs.webp', 5: 'a/krusk_obs.webp' });
+  });
+  it('ignores other files and prefers webp', () => {
+    expect(matchAvatars(actors, ['a/akra.webp', 'a/akra_obs.txt', 'a/akra_obs.png', 'a/akra_obs.webp', 'a/%_obs.png'])).toEqual({ 1: 'a/akra_obs.webp' });
+    expect(cleanFolder('/a/b/')).toBe('a/b');
+  });
 });
 
-it('reads damaged game view settings', () => {
-  expect(cleanGameView(null)).toEqual({ userId: '', clean: true, hide: '' });
-  expect(cleanGameView({ userId: 4, clean: false, hide: ' #x ' })).toEqual({ userId: '', clean: false, hide: '#x' });
-  expect(cleanFolder('/a/b/')).toBe('a/b');
+it('writes the list the OBS script reads', () => {
+  expect(cropList([{ x: 0, y: 1, width: 20, height: 30 }, { x: 5, y: 6, width: 7, height: 8 }])).toBe('0,1,20,30;5,6,7,8');
 });
 
 it('makes a new chat shorter instead of leaving it out', () => {

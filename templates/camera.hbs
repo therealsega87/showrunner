@@ -1,0 +1,37 @@
+<div class="sr-camera-body">
+  {{#if user}}<p class="hint">{{localize "SHOWRUNNER.Camera.Observer"}} <strong>{{user}}</strong> ({{#if online}}{{localize "SHOWRUNNER.Camera.Online"}}{{else}}{{localize "SHOWRUNNER.Camera.Offline"}}{{/if}})</p>
+  {{else}}<p class="notification warning">{{localize "SHOWRUNNER.Camera.NoObserver"}}</p>
+  <button type="button" data-action="settings"><i class="fa-solid fa-gear"></i> {{localize "SHOWRUNNER.OpenSettings"}}</button>{{/if}}
+  <fieldset>
+    <legend>{{localize "SHOWRUNNER.Camera.Subject"}}</legend>
+    <div class="form-group"><label>{{localize "SHOWRUNNER.Camera.FollowLabel"}}</label><div class="form-fields"><select name="follow">{{selectOptions follow selected=camera.follow valueAttr="value" labelAttr="label"}}</select></div></div>
+    {{#if byToken}}
+    <div class="sr-tokens">{{#each tokens}}<label class="checkbox"><input type="checkbox" name="token" value="{{id}}" {{checked checked}}> <img src="{{img}}" alt=""> <span>{{name}}</span>{{#if hidden}} <i class="fa-solid fa-eye-slash" data-tooltip="SHOWRUNNER.Camera.Hidden"></i>{{/if}}</label>{{else}}<p class="hint">{{localize "SHOWRUNNER.Camera.NoTokens"}}</p>{{/each}}</div>
+    {{/if}}
+    <p class="hint">{{localize "SHOWRUNNER.Camera.Safe"}}</p>
+  </fieldset>
+  {{#if on}}
+  <fieldset>
+    <legend>{{localize "SHOWRUNNER.Camera.MovementTitle"}}</legend>
+    <div class="form-group"><label>{{localize "SHOWRUNNER.Camera.MovementLabel"}}</label><div class="form-fields"><select name="movement">{{selectOptions movement selected=camera.movement valueAttr="value" labelAttr="label"}}</select></div></div>
+    {{#if glides}}
+    <div class="form-group"><label>{{localize "SHOWRUNNER.Camera.Speed"}}</label><div class="form-fields"><range-picker name="speed" value="{{camera.speed}}" min="1" max="10" step="1"></range-picker></div></div>
+    {{/if}}
+    {{#if hasArea}}
+    <div class="form-group"><label>{{localize "SHOWRUNNER.Camera.Area"}}</label><div class="form-fields"><range-picker name="area" value="{{camera.area}}" min="10" max="80" step="1"></range-picker></div></div>
+    {{/if}}
+  </fieldset>
+  <fieldset>
+    <legend>{{localize "SHOWRUNNER.Camera.FramingTitle"}}</legend>
+    <div class="form-group"><label>{{localize "SHOWRUNNER.Camera.FramingLabel"}}</label><div class="form-fields"><select name="framing">{{selectOptions framing selected=camera.framing valueAttr="value" labelAttr="label"}}</select></div></div>
+    <div class="form-group"><label>{{#if fits}}{{localize "SHOWRUNNER.Camera.Closest"}}{{else}}{{localize "SHOWRUNNER.Camera.Zoom"}}{{/if}}</label><div class="form-fields"><range-picker name="zoom" value="{{camera.zoom}}" min="20" max="300" step="1"></range-picker></div></div>
+    {{#if hasScene}}<button type="button" data-action="myZoom"><i class="fa-solid fa-magnifying-glass"></i> {{localize "SHOWRUNNER.Camera.MyZoom"}}</button>{{/if}}
+    {{#if fits}}
+    <div class="form-group"><label>{{localize "SHOWRUNNER.Camera.Margin"}}</label><div class="form-fields"><range-picker name="margin" value="{{camera.margin}}" min="1" max="20" step="1"></range-picker></div></div>
+    {{/if}}
+    <div class="form-group"><label>{{localize "SHOWRUNNER.Camera.OffsetX"}}</label><div class="form-fields"><range-picker name="offsetX" value="{{camera.offsetX}}" min="-40" max="40" step="1"></range-picker></div></div>
+    <div class="form-group"><label>{{localize "SHOWRUNNER.Camera.OffsetY"}}</label><div class="form-fields"><range-picker name="offsetY" value="{{camera.offsetY}}" min="-40" max="40" step="1"></range-picker></div></div>
+    <p class="hint">{{localize "SHOWRUNNER.Camera.OffsetHint"}}</p>
+  </fieldset>
+  {{/if}}
+</div>

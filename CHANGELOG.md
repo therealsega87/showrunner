@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (internal test)
+
+- Game Camera: the observer's map follows chosen tokens, the party or the active turn, with movement and framing options. Also on the token menu.
+- Copy Crops and Copy All Crops, ready for the OBS script.
+- Avatars from any folder of the server: `name_obs`, any image type, found by the module.
+- Observer User, Hide Foundry Interface and Also Hide are now in the module settings, for the GM only.
+
 ## 0.1.0 (internal test)
 
 - New names across the whole interface, English only for now.

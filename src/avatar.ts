@@ -1,34 +1,37 @@
-import { avatarFile } from './model.js';
-import { readAvatarFolder } from './store.js';
+import { matchAvatars } from './model.js';
+import { DEFAULT_FOLDER, readAvatarFolder, readAvatars, readLayout, writeAvatars } from './store.js';
 
-const found = new Map<string, Promise<string | null>>();
-let stamp = Date.now();
-
-/** Looks for the files again, also when one was replaced under the same name. */
-export function forgetAvatars(): void {
-  found.clear();
-  stamp = Date.now();
+/** The custom image of a character. The number makes OBS load a file again when it was replaced under the same name. */
+export function customAvatar(actor: any, refresh: number): string | null {
+  const path = readAvatars()[actor.id];
+  return path ? `${path}?${refresh}` : null;
 }
 
-/** The custom image of a character, or null when the folder has none. The OBS user needs no file permission. */
-export function customAvatar(actor: any): Promise<string | null> {
-  const path = [...readAvatarFolder().split('/'), avatarFile(actor.name ?? '')].map(encodeURIComponent).join('/');
-  let result = found.get(path);
-  if (!result) {
-    const url = `${foundry.utils.getRoute(path)}?${stamp}`;
-    result = fetch(url, { method: 'HEAD' }).then((r) => (r.ok ? url : null), () => null);
-    found.set(path, result);
-  }
-  return result;
+/** The players' characters: the assigned ones, or every character a player owns when none is assigned. */
+export function party(): any[] {
+  const assigned = game.users.filter((u: any) => !u.isGM && u.character).map((u: any) => u.character);
+  return assigned.length ? [...new Set(assigned)] : game.actors.filter((a: any) => a.type === 'character' && a.hasPlayerOwner);
 }
 
-/** GM only. Makes the folder the first time, so there is a place to drop the images. */
-export async function ensureAvatarFolder(): Promise<void> {
+let folderFound = true;
+export const avatarFolderFound = (): boolean => folderFound;
+
+async function filesIn(folder: string): Promise<string[] | null> {
   const picker = foundry.applications.apps.FilePicker.implementation;
-  const folder = readAvatarFolder();
-  try {
-    await picker.browse('data', folder);
-  } catch {
-    try { await picker.createDirectory('data', folder, { notify: false }); } catch (error) { console.warn(`Showrunner | Could not create the folder "${folder}"`, error); }
+  for (const source of ['data', 'public']) {
+    try { return (await picker.browse(source, folder)).files; } catch { /* Try the next place. */ }
   }
+  if (folder === DEFAULT_FOLDER) {
+    try { await picker.createDirectory('data', folder, { notify: false }); return []; } catch { /* Reported as not found. */ }
+  }
+  return null;
+}
+
+/** GM only: looks in the folder and saves what it finds, because the OBS user may not be allowed to browse files. */
+export async function scanAvatars(): Promise<void> {
+  const files = await filesIn(readAvatarFolder());
+  folderFound = files !== null;
+  const shown = readLayout().data.blocks.flatMap((b) => b.actors).map((id) => game.actors.get(id)).filter(Boolean);
+  const actors = [...new Set([...party(), ...shown])].map((a: any) => ({ id: a.id, name: a.name }));
+  await writeAvatars(matchAvatars(actors, files ?? []));
 }

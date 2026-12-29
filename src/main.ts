@@ -1,13 +1,17 @@
+import { addTokenMenu, openCamera, registerCameraMenu } from './apps/camera.js';
 import { openPieces, registerMenu } from './apps/pieces.js';
+import { scanAvatars } from './avatar.js';
+import { startCamera } from './camera.js';
 import { startGameView } from './game-view.js';
-import { MODULE_ID, readLayout, registerStore } from './store.js';
+import { MODULE_ID, moveOldSettings, readLayout, registerStore } from './store.js';
 import { isOurPage, startStreamPage } from './stream-page.js';
 
 export function init(): void {
   registerStore();
   registerMenu();
+  registerCameraMenu();
   const module = game.modules?.get(MODULE_ID);
-  if (module) module.api = { openPieces, readLayout };
+  if (module) module.api = { openPieces, openCamera, readLayout };
 }
 
 /** Foundry never fires "ready" on /stream, only "streamReady". */
@@ -17,16 +21,35 @@ export function streamReady(): void {
 
 /** After "init", when the current user is known, and before the interface is drawn. */
 export function setup(): void {
-  if (game.view === 'game') startGameView();
+  if (game.view !== 'game') return;
+  startGameView();
+  startCamera();
+}
+
+/** One GM is enough. */
+export async function ready(): Promise<void> {
+  if (!game.users.activeGM?.isSelf) return;
+  try {
+    await moveOldSettings();
+    await scanAvatars();
+  } catch (error) {
+    console.error('Showrunner | Could not finish starting', error);
+  }
 }
 
 Hooks.once('init', init);
 Hooks.once('setup', setup);
+Hooks.once('ready', ready);
+Hooks.on('renderTokenHUD', addTokenMenu);
 Hooks.once('streamReady', streamReady);
 Hooks.on('getSceneControlButtons', (controls: any) => {
   if (!game.user?.isGM || !controls.tokens?.tools) return;
   controls.tokens.tools.showrunner = {
     name: 'showrunner', title: 'SHOWRUNNER.Open', icon: 'fa-solid fa-clapperboard', order: 90, button: true, visible: true,
     onChange: () => void openPieces(),
+  };
+  controls.tokens.tools.showrunnerCamera = {
+    name: 'showrunnerCamera', title: 'SHOWRUNNER.Camera.Open', icon: 'fa-solid fa-video', order: 91, button: true, visible: true,
+    onChange: () => void openCamera(),
   };
 });

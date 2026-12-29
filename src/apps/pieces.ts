@@ -1,7 +1,8 @@
-import { customAvatar, ensureAvatarFolder, forgetAvatars } from '../avatar.js';
-import { addBlock, avatarFile, createBlock, cropOf, KINDS, type Block, type BlockKind, type Layout, type PageData } from '../model.js';
+import { avatarFolderFound, party, scanAvatars } from '../avatar.js';
+import { openCamera, openSettings } from './camera.js';
+import { addBlock, createBlock, cropList, cropOf, KINDS, type Block, type BlockKind, type Layout, type PageData, type Piece } from '../model.js';
 import { renderPiece } from '../render.js';
-import { MODULE_ID, onStoreChange, readAvatarFolder, readGameView, readLayout, writeAvatarFolder, writeGameView, writePage } from '../store.js';
+import { MODULE_ID, onStoreChange, observer, readAvatarFolder, readAvatars, readHiding, readLayout, writeAvatarFolder, writePage } from '../store.js';
 import { PATH_PREFIX, t } from '../systems/adapter.js';
 import { adapter } from '../systems/index.js';
 
@@ -44,10 +45,13 @@ function define(): any {
           const path = input.value.trim();
           if (path) return this.edit((b: Block) => { b.fields.push(PATH_PREFIX + path); });
         },
-        refresh(this: any) { forgetAvatars(); return this.change((data: PageData) => { data.refresh++; }); },
+        refresh(this: any) { return this.refreshAll(); },
         copyGame(this: any) { return copy(`${location.origin}${foundry.utils.getRoute('game')}`); },
         copyLink(this: any) { return copy(`${location.origin}${foundry.utils.getRoute('stream')}?showrunner`); },
-        copyCrop(this: any, _e: Event, el: HTMLElement) { return copy(el.dataset.crop!); },
+        copyCrops(this: any) { return copy(cropList(this.layout.pieces.filter((p: Piece) => p.block.id === this.selected))); },
+        copyAllCrops(this: any) { return copy(cropList(this.layout.pieces)); },
+        camera: () => openCamera(),
+        settings: () => openSettings(),
       },
     };
 
@@ -96,13 +100,16 @@ function define(): any {
       await this.change((data) => { data.blocks = addBlock(data, block).blocks; });
     }
 
+    async refreshAll(): Promise<void> {
+      await scanAvatars();
+      await this.change((data) => { data.refresh++; });
+    }
+
     async addPreset(id: string): Promise<void> {
       const preset = PRESETS.find((p) => p.id === id);
       if (!preset) return;
-      const party = game.users.filter((u: any) => !u.isGM && u.character).map((u: any) => u.character.id);
-      const owned = game.actors.filter((a: any) => a.type === 'character' && a.hasPlayerOwner).map((a: any) => a.id);
       const { fields, width, height } = preset;
-      await this.add('data', { name: t(`Preset.${id}`), fields: [...fields], actors: party.length ? party : owned, width, height });
+      await this.add('data', { name: t(`Preset.${id}`), fields: [...fields], actors: party().map((a) => a.id), width, height });
     }
 
     async removeSelected(): Promise<void> {
@@ -128,15 +135,14 @@ function define(): any {
         name, fields: fields.filter((f) => f.group === name && !block?.fields.includes(f.id)),
       })).filter((g) => g.fields.length);
       const choices = (values: readonly string[], prefix: string): object[] => values.map((value) => ({ value, label: prefix ? t(`${prefix}.${value}`) : value }));
-      const showsAvatar = block?.kind === 'data' && block.fields.includes('avatar');
-      const avatars = showsAvatar ? await Promise.all(block!.actors.map((id) => game.actors.get(id)).filter(Boolean).map(async (a: any) => ({
-        file: avatarFile(a.name), found: !!await customAvatar(a),
-      }))) : [];
-      const view = readGameView();
+      const found = readAvatars();
+      const people = [...new Set([...party(), ...blocks.flatMap((b: Block) => b.actors).map((id: string) => game.actors.get(id)).filter(Boolean)])] as any[];
+      const fileOf = (id: string): string | null => { const file = found[id]?.split('/').pop(); try { return file ? decodeURIComponent(file) : null; } catch { return file ?? null; } };
       return {
         presets: PRESETS.filter((p) => p.fields.every((id) => fields.some((f) => f.id === id))).map((p) => ({ ...p, label: t(`Preset.${p.id}`) })),
-        view, showsAvatar, avatars, avatarFolder: readAvatarFolder(),
-        users: [{ value: '', label: t('Game.NoUser') }, ...game.users.filter((u: any) => !u.isGM).map((u: any) => ({ value: u.id, label: u.name }))],
+        avatars: people.map((a) => ({ file: fileOf(a.id) ?? `${a.name}_obs`, found: !!found[a.id] })),
+        avatarFolder: readAvatarFolder(), noFolder: !avatarFolderFound(),
+        observer: observer()?.name, hiding: readHiding().on,
         kinds: KINDS.map((kind) => ({ kind, icon: ICONS[kind], label: t(`Kind.${kind}`) })),
         blocks: blocks.map((b: Block) => ({
           id: b.id, name: b.name, icon: ICONS[b.kind], active: b.id === this.selected,
@@ -165,10 +171,11 @@ function define(): any {
       this.#unsubscribe ??= onStoreChange(() => void this.render());
       const root = this.element as HTMLFormElement;
       root.querySelectorAll('[data-save]').forEach((input) => input.addEventListener('change', () => void this.saveForm()));
-      root.querySelectorAll('[data-save-game]').forEach((input) => input.addEventListener('change', () => void this.saveGame()));
+      // The picker reports every key typed: wait until the path is complete.
       root.querySelector('[name="avatarFolder"]')?.addEventListener('change', (event) => {
-        forgetAvatars();
-        void writeAvatarFolder((event.target as HTMLInputElement).value);
+        const { value } = event.target as HTMLInputElement;
+        clearTimeout(this.typing);
+        this.typing = window.setTimeout(() => void this.setFolder(value), 700);
       });
       const search = root.querySelector('[name="search"]') as HTMLInputElement | null;
       search?.addEventListener('input', () => { this.search = search.value; this.filter(); });
@@ -197,9 +204,12 @@ function define(): any {
       });
     }
 
-    async saveGame(): Promise<void> {
-      const input = (name: string): HTMLInputElement => this.element.querySelector(`[name="${name}"]`);
-      await writeGameView({ userId: input('gameUser').value, clean: input('gameClean').checked, hide: input('gameHide').value });
+    typing = 0;
+
+    async setFolder(folder: string): Promise<void> {
+      await writeAvatarFolder(folder);
+      await this.refreshAll();
+      if (!avatarFolderFound()) ui.notifications.warn(t('Avatar.NoFolder'));
     }
 
     async saveForm(): Promise<void> {
@@ -222,7 +232,7 @@ function define(): any {
       if (!page) return;
       page.style.transform = `scale(${page.parentElement!.clientWidth / 1920})`;
       const drawn = await Promise.all(this.layout.pieces.map(async (piece) => {
-        const element = await renderPiece(piece);
+        const element = await renderPiece(piece, this.layout.data.refresh);
         element.classList.toggle('sr-selected', piece.block.id === this.selected);
         element.dataset.tooltip = pieceName(piece.block, piece.actorId);
         element.dataset.action = 'select';
@@ -246,8 +256,7 @@ export async function openPieces(): Promise<any> {
   if (!game.user.isGM) return null;
   PiecesApp ??= define();
   if (app?.rendered) { app.bringToFront(); return app; }
-  forgetAvatars();
-  void ensureAvatarFolder();
+  await scanAvatars();
   app = new PiecesApp();
   return app.render(true);
 }
@@ -256,6 +265,6 @@ export async function openPieces(): Promise<any> {
 export function registerMenu(): void {
   PiecesApp ??= define();
   game.settings.registerMenu(MODULE_ID, 'pieces', {
-    name: 'SHOWRUNNER.Pieces.Title', label: 'SHOWRUNNER.Open', hint: 'SHOWRUNNER.Hint', icon: 'fa-solid fa-clapperboard', type: PiecesApp, restricted: true,
+    name: 'SHOWRUNNER.Pieces.Overlays', label: 'SHOWRUNNER.Pieces.OpenOverlays', hint: 'SHOWRUNNER.Hint', icon: 'fa-solid fa-clapperboard', type: PiecesApp, restricted: true,
   });
 }

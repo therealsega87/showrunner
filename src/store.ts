@@ -1,19 +1,33 @@
-import { arrange, cleanFolder, cleanGameView, cleanPage, emptyPage, type GameView, type Layout, type PageData } from './model.js';
+import { cleanCamera, type Camera } from './camera-model.js';
+import { arrange, cleanAvatars, cleanFolder, cleanPage, emptyPage, type Layout, type PageData } from './model.js';
 
 export const MODULE_ID = 'showrunner';
-const PAGE_KEY = 'page';
-const GAME_KEY = 'gameView';
-const FOLDER_KEY = 'avatarFolder';
 export const DEFAULT_FOLDER = 'showrunner-avatars';
 type Listener = () => void;
 const listeners = new Set<Listener>();
 
 export function registerStore(): void {
   const onChange = (): void => listeners.forEach((fn) => fn());
-  const common = { scope: 'world', config: false, onChange };
-  game.settings.register(MODULE_ID, PAGE_KEY, { ...common, type: Object, default: emptyPage() });
-  game.settings.register(MODULE_ID, GAME_KEY, { ...common, type: Object, default: cleanGameView(null) });
-  game.settings.register(MODULE_ID, FOLDER_KEY, { ...common, type: String, default: DEFAULT_FOLDER });
+  const register = (key: string, data: object): void => game.settings.register(MODULE_ID, key, { scope: 'world', config: false, onChange, ...data });
+  const shown = (key: string): object => ({ config: true, name: `SHOWRUNNER.Settings.${key}.Name`, hint: `SHOWRUNNER.Settings.${key}.Hint` });
+
+  // In Foundry's own settings, where only a GM sees them.
+  register('observer', { ...shown('Observer'), type: String, default: '', choices: observerChoices });
+  register('hideInterface', { ...shown('HideInterface'), type: Boolean, default: false });
+  register('alsoHide', { ...shown('AlsoHide'), type: String, default: '' });
+
+  register('page', { type: Object, default: emptyPage() });
+  register('camera', { type: Object, default: cleanCamera(null) });
+  register('avatarFolder', { type: String, default: DEFAULT_FOLDER });
+  register('avatars', { type: Object, default: {} });
+  // 0.1.0 only, read once by moveOldSettings.
+  register('gameView', { type: Object, default: {} });
+}
+
+/** Never a GM: their page shows secrets, and they would lose the controls. */
+function observerChoices(): Record<string, string> {
+  const users = game.users?.filter((u: any) => !u.isGM) ?? [];
+  return { '': game.i18n.localize('SHOWRUNNER.Settings.Observer.None'), ...Object.fromEntries(users.map((u: any) => [u.id, u.name])) };
 }
 
 /** Called after any Showrunner setting changes. */
@@ -22,15 +36,41 @@ export const onStoreChange = (fn: Listener): (() => void) => {
   return () => listeners.delete(fn);
 };
 
-export const readLayout = (): Layout => arrange(cleanPage(game.settings.get(MODULE_ID, PAGE_KEY)));
-export const readGameView = (): GameView => cleanGameView(game.settings.get(MODULE_ID, GAME_KEY));
-export const readAvatarFolder = (): string => cleanFolder(game.settings.get(MODULE_ID, FOLDER_KEY)) || DEFAULT_FOLDER;
+const get = (key: string): any => game.settings.get(MODULE_ID, key);
+const set = (key: string, value: unknown): Promise<unknown> => game.settings.set(MODULE_ID, key, value);
+
+export const readLayout = (): Layout => arrange(cleanPage(get('page')));
+export const readCamera = (): Camera => cleanCamera(get('camera'));
+export const readAvatarFolder = (): string => cleanFolder(get('avatarFolder')) || DEFAULT_FOLDER;
+export const readAvatars = (): Record<string, string> => cleanAvatars(get('avatars'));
+export const readHiding = (): { on: boolean; also: string } => ({ on: get('hideInterface') === true, also: String(get('alsoHide') ?? '').trim() });
+export const observer = (): any => {
+  const user = game.users?.get(get('observer'));
+  return user && !user.isGM ? user : null;
+};
+/** True on the page of the user OBS logs in with. */
+export const isObserver = (): boolean => !!game.user && observer()?.id === game.user.id;
 
 /** Only a GM can write: Foundry rejects world settings from anyone else. */
 export async function writePage(data: PageData): Promise<Layout> {
   const layout = arrange(cleanPage(data));
-  await game.settings.set(MODULE_ID, PAGE_KEY, layout.data);
+  await set('page', layout.data);
   return layout;
 }
-export const writeGameView = (view: GameView): Promise<unknown> => game.settings.set(MODULE_ID, GAME_KEY, cleanGameView(view));
-export const writeAvatarFolder = (folder: string): Promise<unknown> => game.settings.set(MODULE_ID, FOLDER_KEY, cleanFolder(folder) || DEFAULT_FOLDER);
+export const writeCamera = (camera: Camera): Promise<unknown> => set('camera', cleanCamera(camera));
+export const writeAvatarFolder = (folder: string): Promise<unknown> => set('avatarFolder', cleanFolder(folder) || DEFAULT_FOLDER);
+export async function writeAvatars(avatars: Record<string, string>): Promise<void> {
+  if (JSON.stringify(readAvatars()) !== JSON.stringify(avatars)) await set('avatars', avatars);
+}
+
+/** Keeps the choice made in 0.1.0, whose Game View box is now in the settings. */
+export async function moveOldSettings(): Promise<void> {
+  const old = get('gameView');
+  if (!old?.userId) return;
+  if (!get('observer') && game.users.get(old.userId)?.isGM === false) {
+    await set('observer', old.userId);
+    await set('hideInterface', old.clean !== false);
+    if (old.hide) await set('alsoHide', old.hide);
+  }
+  await set('gameView', {});
+}

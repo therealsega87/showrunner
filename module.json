@@ -2,7 +2,7 @@
   "id": "showrunner",
   "title": "Showrunner for OBS",
   "description": "Pick the game data you want on screen, place it freely in OBS, and direct your show from Foundry. Early development version.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "compatibility": { "minimum": "14", "verified": "14.371" },
   "authors": [{ "name": "therealsega87", "url": "https://github.com/therealsega87" }],
   "esmodules": ["dist/main.js"],

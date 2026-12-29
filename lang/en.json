@@ -1,7 +1,7 @@
 {
   "SHOWRUNNER": {
     "Open": "Showrunner",
-    "Hint": "Set up the overlays and the game view OBS shows.",
+    "Hint": "Choose the overlays OBS shows and get their crops.",
     "Copied": "Copied: {text}",
     "Kind": {
       "data": "Character Stats",
@@ -16,6 +16,8 @@
     },
     "Pieces": {
       "Title": "Showrunner",
+      "Overlays": "Overlays",
+      "OpenOverlays": "Open Overlays",
       "Add": "Add Overlay",
       "Mine": "Overlays",
       "None": "No overlays yet.",
@@ -33,25 +35,26 @@
     },
     "Game": {
       "Title": "Game View",
-      "User": "OBS User",
-      "NoUser": "None",
-      "Clean": "Hide Foundry Interface",
-      "CleanHint": "Only for this user. Map and dice stay visible.",
-      "Hide": "Also Hide (CSS selectors)",
+      "Hidden": "Foundry interface hidden.",
+      "Shown": "Foundry interface visible.",
       "Copy": "Copy Game URL"
     },
     "Avatar": {
       "Title": "Avatar Images",
-      "Found": "Found",
-      "Missing": "Using portrait",
-      "Hint": "Put each image in this folder with the name shown above, then click Refresh Overlays."
+      "Folder": "Folder",
+      "Missing": "sheet portrait",
+      "NoFolder": "Folder not found.",
+      "Hint": "Name each image after its character plus _obs. New files are found when you click Refresh Overlays."
     },
     "Crop": {
       "Piece": "OBS Crop",
       "Left": "Left",
       "Top": "Top",
       "Right": "Right",
-      "Bottom": "Bottom"
+      "Bottom": "Bottom",
+      "Copy": "Copy Crops",
+      "CopyAll": "Copy All Crops",
+      "Hint": "Paste the list in the Showrunner script in OBS."
     },
     "Block": {
       "General": "Overlay",
@@ -142,6 +145,73 @@
       "HP": "HP",
       "AC": "AC",
       "DC": "DC"
+    },
+    "OpenSettings": "Open Settings",
+    "Settings": {
+      "Observer": {
+        "Name": "Observer User",
+        "Hint": "The user OBS logs in with. It must be a player, not a GM, and needs Observer permission on the characters.",
+        "None": "None"
+      },
+      "HideInterface": {
+        "Name": "Hide Foundry Interface",
+        "Hint": "On the observer's page only: map, dice and full-screen effects stay visible."
+      },
+      "AlsoHide": {
+        "Name": "Also Hide",
+        "Hint": "Optional CSS selectors for what other modules leave on the observer's page, for example #combat-dock."
+      }
+    },
+    "Camera": {
+      "Title": "Game Camera",
+      "Open": "Open Game Camera",
+      "Hint": "Choose what the observer's map follows.",
+      "Observer": "Observer:",
+      "Online": "online",
+      "Offline": "offline",
+      "NoObserver": "Choose the Observer User in the module settings.",
+      "Subject": "Subject",
+      "FollowLabel": "Follow",
+      "Follow": {
+        "off": "Off (manual camera)",
+        "tokens": "Chosen tokens",
+        "party": "Party",
+        "turn": "Active turn"
+      },
+      "NoTokens": "No tokens on this scene.",
+      "Hidden": "Hidden: the camera ignores it",
+      "Safe": "The camera never moves to a token the observer cannot see.",
+      "MovementTitle": "Movement",
+      "MovementLabel": "Style",
+      "Movement": {
+        "smooth": "Smooth, always centered",
+        "area": "Smooth, when it leaves the middle",
+        "cut": "Cut, when it leaves the middle"
+      },
+      "Speed": "Speed",
+      "Area": "Middle Area (%)",
+      "FramingTitle": "Framing",
+      "FramingLabel": "Zoom Mode",
+      "Framing": {
+        "fixed": "Fixed zoom",
+        "fit": "Fit all subjects"
+      },
+      "Zoom": "Zoom (%)",
+      "Closest": "Closest Zoom (%)",
+      "MyZoom": "Use My Current Zoom",
+      "Margin": "Space Around (squares)",
+      "OffsetX": "Horizontal Position (%)",
+      "OffsetY": "Vertical Position (%)",
+      "OffsetHint": "Moves the subject away from the center, for example to leave room for your overlays.",
+      "Menu": {
+        "Only": "Follow Only This Token",
+        "Add": "Follow This Token Too",
+        "Remove": "Stop Following This Token",
+        "Party": "Follow Party",
+        "Turn": "Follow Active Turn",
+        "Stop": "Stop Camera",
+        "Open": "Camera Options"
+      }
     }
   }
 }

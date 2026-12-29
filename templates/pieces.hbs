@@ -13,12 +13,18 @@
       {{else}}<p class="hint">{{localize "SHOWRUNNER.Pieces.None"}}</p>{{/each}}
     </fieldset>
     <fieldset>
+      <legend>{{localize "SHOWRUNNER.Avatar.Title"}}</legend>
+      <label>{{localize "SHOWRUNNER.Avatar.Folder"}}</label>
+      <file-picker name="avatarFolder" type="folder" value="{{avatarFolder}}"></file-picker>
+      {{#if noFolder}}<p class="hint sr-warning">{{localize "SHOWRUNNER.Avatar.NoFolder"}}</p>{{/if}}
+      {{#each avatars}}<div class="sr-avatar {{#if found}}found{{/if}}"><i class="fa-solid {{#if found}}fa-check{{else}}fa-minus{{/if}}"></i> <code>{{file}}</code>{{#unless found}} <small>{{localize "SHOWRUNNER.Avatar.Missing"}}</small>{{/unless}}</div>{{/each}}
+      <p class="hint">{{localize "SHOWRUNNER.Avatar.Hint"}}</p>
+    </fieldset>
+    <fieldset>
       <legend>{{localize "SHOWRUNNER.Game.Title"}}</legend>
-      <label for="sr-game-user">{{localize "SHOWRUNNER.Game.User"}}</label>
-      <select id="sr-game-user" name="gameUser" data-save-game>{{selectOptions users selected=view.userId valueAttr="value" labelAttr="label"}}</select>
-      <label class="checkbox"><input type="checkbox" name="gameClean" {{checked view.clean}} data-save-game> <span>{{localize "SHOWRUNNER.Game.Clean"}}<small>{{localize "SHOWRUNNER.Game.CleanHint"}}</small></span></label>
-      <label for="sr-game-hide">{{localize "SHOWRUNNER.Game.Hide"}}</label>
-      <input type="text" id="sr-game-hide" name="gameHide" value="{{view.hide}}" placeholder="#combat-dock" data-save-game>
+      <p class="hint">{{#if observer}}{{localize "SHOWRUNNER.Camera.Observer"}} <strong>{{observer}}</strong><br>{{#if hiding}}{{localize "SHOWRUNNER.Game.Hidden"}}{{else}}{{localize "SHOWRUNNER.Game.Shown"}}{{/if}}{{else}}{{localize "SHOWRUNNER.Camera.NoObserver"}}{{/if}}</p>
+      <button type="button" data-action="settings"><i class="fa-solid fa-gear"></i> {{localize "SHOWRUNNER.OpenSettings"}}</button>
+      <button type="button" data-action="camera"><i class="fa-solid fa-video"></i> {{localize "SHOWRUNNER.Camera.Open"}}</button>
     </fieldset>
   </aside>
 
@@ -30,6 +36,13 @@
       <thead><tr><th>{{localize "SHOWRUNNER.Crop.Piece"}}</th><th>{{localize "SHOWRUNNER.Crop.Left"}}</th><th>{{localize "SHOWRUNNER.Crop.Top"}}</th><th>{{localize "SHOWRUNNER.Crop.Right"}}</th><th>{{localize "SHOWRUNNER.Crop.Bottom"}}</th></tr></thead>
       <tbody>{{#each crops}}<tr><td>{{name}}</td><td>{{left}}</td><td>{{top}}</td><td>{{right}}</td><td>{{bottom}}</td></tr>{{/each}}</tbody>
     </table>
+    {{/if}}
+    {{#if total}}
+    <div class="sr-crop-copy">
+      {{#if crops.length}}<button type="button" data-action="copyCrops"><i class="fa-solid fa-crop-simple"></i> {{localize "SHOWRUNNER.Crop.Copy"}}</button>{{/if}}
+      <button type="button" data-action="copyAllCrops"><i class="fa-solid fa-copy"></i> {{localize "SHOWRUNNER.Crop.CopyAll"}}</button>
+    </div>
+    <p class="hint">{{localize "SHOWRUNNER.Crop.Hint"}}</p>
     {{/if}}
   </section>
 
@@ -55,14 +68,6 @@
         <button type="button" class="icon fa-solid fa-xmark" data-action="removeField" data-field="{{id}}" aria-label="{{localize "SHOWRUNNER.Block.Remove"}}"></button></div>
       {{else}}<p class="hint">{{localize "SHOWRUNNER.Block.NoFields"}}</p>{{/each}}
     </fieldset>
-    {{#if showsAvatar}}
-    <fieldset>
-      <legend>{{localize "SHOWRUNNER.Avatar.Title"}}</legend>
-      <file-picker name="avatarFolder" type="folder" value="{{avatarFolder}}"></file-picker>
-      {{#each avatars}}<div class="sr-avatar {{#if found}}found{{/if}}"><i class="fa-solid {{#if found}}fa-check{{else}}fa-minus{{/if}}"></i> <code>{{file}}</code> <small>{{#if found}}{{localize "SHOWRUNNER.Avatar.Found"}}{{else}}{{localize "SHOWRUNNER.Avatar.Missing"}}{{/if}}</small></div>{{/each}}
-      <p class="hint">{{localize "SHOWRUNNER.Avatar.Hint"}}</p>
-    </fieldset>
-    {{/if}}
     <fieldset class="sr-catalogue">
       <legend>{{localize "SHOWRUNNER.Block.Catalogue"}}</legend>
       <input type="search" name="search" value="{{search}}" placeholder="{{localize "SHOWRUNNER.Block.Search"}}">

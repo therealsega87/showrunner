@@ -12,7 +12,7 @@ const make = (tag: string, className: string, text?: string): HTMLElement => {
 };
 
 /** Fills a piece. The editor preview and the OBS page both call this, so they cannot differ. */
-export async function renderPiece(piece: Piece): Promise<HTMLElement> {
+export async function renderPiece(piece: Piece, refresh = 0): Promise<HTMLElement> {
   const { block } = piece;
   const { style } = block;
   const element = make('div', `sr-piece sr-${block.kind} sr-box-${style.box} sr-labels-${style.labels} sr-align-${style.align}`);
@@ -21,7 +21,7 @@ export async function renderPiece(piece: Piece): Promise<HTMLElement> {
     left: `${piece.x}px`, top: `${piece.y}px`, width: `${piece.width}px`, height: `${piece.height}px`,
     fontFamily: `"${style.font.replace(/"/g, '')}", sans-serif`, fontSize: `${style.size}px`, color: style.color,
   });
-  if (block.kind === 'data') await renderData(element, piece);
+  if (block.kind === 'data') renderData(element, piece, refresh);
   if (block.kind === 'text') element.append(make('div', 'sr-text', block.text));
   if (block.kind === 'turns') renderTurns(element);
   if (block.kind === 'chat') {
@@ -32,7 +32,7 @@ export async function renderPiece(piece: Piece): Promise<HTMLElement> {
   return element;
 }
 
-async function renderData(element: HTMLElement, piece: Piece): Promise<void> {
+function renderData(element: HTMLElement, piece: Piece, refresh: number): void {
   const actor = game.actors.get(piece.actorId);
   if (!actor) return;
   const system = adapter();
@@ -45,7 +45,7 @@ async function renderData(element: HTMLElement, piece: Piece): Promise<void> {
     cell.dataset.field = id;
     if (value.image) {
       const img = document.createElement('img');
-      img.src = (id === 'avatar' && await customAvatar(actor)) || value.image;
+      img.src = (id === 'avatar' && customAvatar(actor, refresh)) || value.image;
       img.alt = '';
       cell.classList.add('sr-image');
       cell.append(img);

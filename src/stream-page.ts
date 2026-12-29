@@ -1,7 +1,6 @@
 import { type Piece } from './model.js';
-import { forgetAvatars } from './avatar.js';
 import { patchData, renderPiece } from './render.js';
-import { onStoreChange, readAvatarFolder, readLayout } from './store.js';
+import { onStoreChange, readAvatars, readLayout } from './store.js';
 
 /** /stream?showrunner is ours. A plain /stream stays Foundry's, so other modules keep working. */
 export const isOurPage = (): boolean => game.view === 'stream' && new URLSearchParams(location.search).has('showrunner');
@@ -32,15 +31,14 @@ export function startStreamPage(): void {
     scheduled = false;
     running = true;
     const { data, pieces } = readLayout();
-    const folder = readAvatarFolder();
-    const setup = (piece: Piece): string => JSON.stringify([piece, piece.block.fields.includes('avatar') ? folder : '']);
+    const avatars = readAvatars();
+    const setup = (piece: Piece): string => JSON.stringify([piece, piece.block.fields.includes('avatar') ? avatars[piece.actorId ?? ''] : '']);
     const all = everything;
     const touched = new Set(dirty);
     const refreshed = data.refresh !== refresh;
     everything = false;
     dirty.clear();
     refresh = data.refresh;
-    if (refreshed) forgetAvatars();
 
     const wanted = (piece: Piece): boolean => {
       if (refreshed || !find(piece.key) || drawn.get(piece.key) !== setup(piece)) return true;
@@ -51,7 +49,7 @@ export function startStreamPage(): void {
       for (const piece of pieces.filter(wanted)) {
         let next: HTMLElement;
         try {
-          next = await renderPiece(piece);
+          next = await renderPiece(piece, data.refresh);
         } catch (error) {
           // One broken piece must not take the others off the air.
           console.error(`Showrunner | "${piece.block.name}" could not be drawn`, error);
