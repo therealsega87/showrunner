@@ -41,10 +41,10 @@ body.sr-clean-game :is(#ui-left, #ui-middle, #ui-right, #ui-top, #pause, #notifi
 
 /* Images shown to the players, on the observer's page. Foundry's own window would flash before we take it over. */
 body.sr-own-images .image-popout { display: none !important; }
-.sr-shared-image { position: fixed; z-index: 90; margin: 0; display: flex; flex-direction: column; gap: 8px; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
+.sr-shared-image { position: fixed; z-index: 90; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; display: flex; flex-direction: column; gap: 8px; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
 .sr-shared-image.sr-visible { opacity: 1; }
-.sr-shared-image > :is(img, video) { flex: 1; min-height: 0; width: 100%; object-fit: contain; border: 0; }
-.sr-shared-image > figcaption { display: none; align-self: center; margin: 0; padding: 0.2em 0.8em; border-radius: 4px; background: #15131acc; color: #fff; font-size: 24px; text-align: center; }
+.sr-shared-image > :is(img, video) { flex: 1; min-height: 0; width: 100%; object-fit: contain; border: 0; box-shadow: none; }
+.sr-shared-image > figcaption { display: none; align-self: center; margin: 0; padding: 0.2em 0.8em; border-radius: 4px; background: #15131acc; color: #fff; font-size: 24px; font-style: normal; text-align: center; }
 .sr-shared-image.sr-captioned > figcaption { display: block; }
 
 /* The editor. */
