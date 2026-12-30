@@ -1,8 +1,8 @@
-import { cleanRect, createStyle, FIXED_BOX, FIXED_TEXT, itemsFor, snap, type Block, type BlockStyle, type Item, type PageData, type Rect } from '../model.js';
-import { renderPiece } from '../render.js';
+import { cleanRect, CHOICES, createStyle, FIXED_BOX, FIXED_IMAGE, FIXED_TEXT, itemsFor, slotOf, snap, type Block, type BlockStyle, type Item, type PageData, type Rect } from '../model.js';
+import { renderPiece, type View } from '../render.js';
 import { followRehearsal } from '../rehearsal.js';
 import { changePage, MODULE_ID, onStoreChange, readLayout, startRehearsal } from '../store.js';
-import { PATH_PREFIX, t } from '../systems/adapter.js';
+import { PATH_PREFIX, rehearsal, t } from '../systems/adapter.js';
 import { adapter } from '../systems/index.js';
 import { catalogue, filterCatalogue, look, PARTIALS, readForm } from './look.js';
 import { openWindow } from './single.js';
@@ -15,7 +15,10 @@ let CardApp: any = null;
 
 const newId = (): string => foundry.utils.randomID();
 const item = (field: string, x: number, y: number, width: number, height: number, style: Partial<BlockStyle> = {}, text = ''): Item =>
-  ({ id: newId(), field, text, x, y, width, height, style: { ...createStyle(), shadow: IMAGES.includes(field) || field === FIXED_BOX ? 'none' : 'outline', ...style } });
+  ({ id: newId(), field, text, when: 'always', image: '', slices: 1, x, y, width, height, style: { ...createStyle(), shadow: IMAGES.includes(field) || field === FIXED_BOX || field === FIXED_IMAGE ? 'none' : 'outline', ...style } });
+
+/** A border that appears only while the character is acting. */
+const turnFrame = (width: number, height: number): Item => ({ ...item(FIXED_BOX, 0, 0, width, height, { border: 6 }), when: 'turn' });
 
 /** A card to start from: portrait, name and hit points. Everything can be moved. */
 export function characterCard(): Pick<Block, 'width' | 'height' | 'items'> {
@@ -26,6 +29,7 @@ export function characterCard(): Pick<Block, 'width' | 'height' | 'items'> {
       item('avatar', 0, 0, 240, 240),
       item('name', 10, 8, 220, 30, { size: 24 }),
       ...(bar ? [item(bar, 10, 206, 220, 24, { size: 16, numbers: true })] : []),
+      { ...turnFrame(240, 240) },
     ],
   };
 }
@@ -66,6 +70,9 @@ function define(): any {
         align(this: any, _e: Event, el: HTMLElement) { return this.align(el.dataset.to!); },
         toggle(this: any, _e: Event, el: HTMLElement) { return this.toggle(el.dataset.id!); },
         reset(this: any) { return this.edit((b: Block) => { delete b.exceptions[this.actorId]; }); },
+        addFrame(this: any) {
+          return this.edit((b: Block) => { const frame = turnFrame(b.width, b.height); b.items.push(frame); this.itemId = frame.id; this.state = 'turn'; });
+        },
         undo(this: any) { return this.travel(this.past, this.future); },
         redo(this: any) { return this.travel(this.future, this.past); },
         tryBars: () => startRehearsal(),
@@ -80,6 +87,8 @@ function define(): any {
     /** The changes go to the shown character alone. */
     only = false;
     grid = 10;
+    /** The state to look at while working. */
+    state: NonNullable<View['state']> = 'normal';
     zoom = 1;
     search = '';
     opened: string[] = [];
@@ -89,6 +98,7 @@ function define(): any {
     #stop: (() => void) | null = null;
     #resize: ResizeObserver | null = null;
     #soon = 0;
+    #typing = 0;
     #hook: number | null = null;
     #mine = true;
     #watch = (event: Event): void => { this.#mine = !!this.element?.contains(event.target as Node); };
@@ -106,7 +116,7 @@ function define(): any {
 
     show(blockId: string): void {
       if (this.blockId === blockId) return;
-      Object.assign(this, { blockId, actorId: '', itemId: null, only: false, past: [], future: [] });
+      Object.assign(this, { blockId, actorId: '', itemId: null, only: false, state: 'normal', past: [], future: [] });
     }
 
     /** What is on the stage: the common layout, or the one of a single character. Hidden elements stay in the list. */
@@ -149,7 +159,7 @@ function define(): any {
       const { block } = this;
       if (!block) return;
       const { width: w, height: h } = block;
-      const size: [number, number] = IMAGES.includes(field) ? [Math.min(w, h) / 2, Math.min(w, h) / 2] : BARS.includes(field) ? [w * 0.8, 20] : field === FIXED_BOX ? [w * 0.6, h * 0.3] : [w * 0.6, 32];
+      const size: [number, number] = IMAGES.includes(field) ? [Math.min(w, h) / 2, Math.min(w, h) / 2] : BARS.includes(field) ? [w * 0.8, 20] : field === FIXED_IMAGE ? [w, h] : field === FIXED_BOX ? [w * 0.6, h * 0.3] : [w * 0.6, 32];
       const [width, height] = size.map(Math.round);
       const added = item(field, Math.round((w - width) / 2), Math.round((h - height) / 2), width, height, field === FIXED_BOX ? { box: 'custom', opacity: 70 } : { size: BARS.includes(field) ? 14 : 24 }, field === FIXED_TEXT ? t('Card.Text') : '');
       await this.edit((b) => { b.items.push(added); this.itemId = added.id; });
@@ -213,17 +223,20 @@ function define(): any {
       const selected = shown.find((i) => i.id === this.itemId);
       if (!block.items.some((i) => i.id === this.itemId)) this.itemId = null;
       const fields = adapter().fields();
-      const label = (i: Item): string => (i.field === FIXED_TEXT ? i.text || t('Card.Text') : i.field === FIXED_BOX ? t('Card.Box') : fields.find((f) => f.id === i.field)?.label ?? i.field.slice(PATH_PREFIX.length));
+      const label = (i: Item): string => (i.field === FIXED_TEXT ? i.text || t('Card.Text') : i.field === FIXED_BOX ? t('Card.Box') : i.field === FIXED_IMAGE ? i.image.split('/').pop() || t('Card.Image') : fields.find((f) => f.id === i.field)?.label ?? i.field.slice(PATH_PREFIX.length));
       const name = game.actors.get(this.actorId)?.name ?? '';
       const own = block.exceptions[this.actorId];
-      const kind = selected && (IMAGES.includes(selected.field) ? { image: true, box: true } : selected.field === FIXED_BOX ? { box: true } : BARS.includes(selected.field) ? { bar: true, text: selected.style.numbers, box: true } : { text: true, box: true });
+      const kind = selected && (IMAGES.includes(selected.field) ? { image: true, box: true } : [FIXED_BOX, FIXED_IMAGE].includes(selected.field) ? { box: true, image: selected.field === FIXED_IMAGE && selected.slices === 1 } : BARS.includes(selected.field) ? { bar: true, text: selected.style.numbers, box: true } : { text: true, box: true });
       return {
         block, name, only: this.only, own: !!own, grid: this.grid, search: this.search,
         actors: actors.map((a: any) => ({ value: a.id, label: a.name + (block.exceptions[a.id] ? ' *' : '') })), actorId: this.actorId,
         // Top first, as in every program with layers.
-        items: block.items.map((i) => ({ id: i.id, label: label(i), active: i.id === this.itemId, hidden: this.only && !!own?.[i.id]?.hidden })).reverse(),
-        selected, isText: selected?.field === FIXED_TEXT, look: selected && look(selected.style, kind!),
-        groups: catalogue(), fixedText: FIXED_TEXT, fixedBox: FIXED_BOX,
+        items: block.items.map((i) => ({ id: i.id, label: label(i), turn: i.when === 'turn', other: i.when === 'other', down: i.when === 'down', active: i.id === this.itemId, hidden: this.only && !!own?.[i.id]?.hidden })).reverse(),
+        selected, isText: selected?.field === FIXED_TEXT, isImage: selected?.field === FIXED_IMAGE,
+        whens: CHOICES.when.map((value) => ({ value, label: t(`Card.When.${value}`) })), state: this.state,
+        states: ['normal', 'turn', 'down'].map((value) => ({ value, label: t(`Card.State.${value}`) })),
+        strip: block.items.some((i) => i.slices > 1), slot: slotOf(block, this.actorId) + 1, look: selected && look(selected.style, kind!),
+        groups: catalogue(), fixedText: FIXED_TEXT, fixedBox: FIXED_BOX, fixedImage: FIXED_IMAGE,
         canUndo: this.past.length > 0, canRedo: this.future.length > 0,
       };
     }
@@ -256,8 +269,16 @@ function define(): any {
         root.querySelectorAll<HTMLInputElement>(selector).forEach((input) => input.addEventListener('change', () => fn(input)));
       on('[name="actorId"]', (i) => { this.actorId = i.value; void this.render(); });
       on('[name="only"]', (i) => { this.only = i.checked; void this.render(); });
+      on('[name="state"]', (i) => { this.state = i.value as NonNullable<View['state']>; void this.render(); });
+      on('[name="slot"]', (i) => void this.edit((b) => { b.slots[this.actorId] = Number(i.value); }));
+      on('[data-block]', (i) => void this.edit((b) => { (b as any)[i.dataset.block!] = Number(i.value); }));
       on('[name="grid"]', (i) => { this.grid = Math.min(100, Math.max(1, Math.round(Number(i.value)) || 1)); void this.render(); });
-      on('.sr-right [data-save]', () => void this.saveItem());
+      // A path picker reports every key typed: wait until it is complete.
+      on('.sr-right [data-save]', (i) => {
+        clearTimeout(this.#typing);
+        if (i.tagName === 'FILE-PICKER') this.#typing = window.setTimeout(() => void this.saveItem(), 700);
+        else void this.saveItem();
+      });
       on('[data-card]', () => void this.edit((b) => {
         for (const key of ['width', 'height'] as const) b[key] = Number(root.querySelector<HTMLInputElement>(`[data-card="${key}"]`)!.value);
       }));
@@ -291,7 +312,7 @@ function define(): any {
       await this.edit((b) => {
         const target = b.items.find((i) => i.id === id);
         if (!target) return;
-        for (const [name, value] of Object.entries(values)) if (name.startsWith('style.') || name === 'text') foundry.utils.setProperty(target, name, value);
+        for (const [name, value] of Object.entries(values)) if (name.startsWith('style.') || ['text', 'when', 'image', 'slices'].includes(name)) foundry.utils.setProperty(target, name, value);
         this.place(b, id!, rect);
       });
     }
@@ -301,8 +322,10 @@ function define(): any {
       const page = this.element?.querySelector('.sr-stage-card') as HTMLElement | null;
       if (!block || !page) return;
       const shown = this.shown(block);
-      const piece = await renderPiece({ key: block.id, block: { ...block, items: shown, exceptions: {} }, actorId: this.actorId || null, x: 0, y: 0, width: block.width, height: block.height }, readLayout().data.refresh);
-      const handles = shown.map((i) => {
+      const piece = await renderPiece({ key: block.id, block: { ...block, items: shown, exceptions: {} }, actorId: this.actorId || null, x: 0, y: 0, width: block.width, height: block.height }, readLayout().data.refresh, rehearsal.now ? {} : { state: this.state });
+      // What this state does not show cannot be grabbed by mistake. It can still be chosen in the list.
+      const reachable = shown.filter((i) => i.id === this.itemId || i.when === 'always' || i.when === this.state || (i.when === 'other' && this.state !== 'turn'));
+      const handles = reachable.map((i) => {
         const handle = document.createElement('div');
         handle.className = `sr-handle${i.id === this.itemId ? ' active' : ''}`;
         handle.dataset.id = i.id;

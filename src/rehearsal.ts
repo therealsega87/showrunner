@@ -1,8 +1,8 @@
 import { onStoreChange, readRehearsal } from './store.js';
 import { rehearsal } from './systems/adapter.js';
 
-/** A hit, a worse one, a cure and some temporary points. */
-const STEPS = [{ ratio: 1, temp: 0 }, { ratio: 0.45, temp: 0 }, { ratio: 0.15, temp: 0 }, { ratio: 0.8, temp: 0 }, { ratio: 0.8, temp: 0.3 }];
+/** A hit, a worse one, down, a cure and some temporary points, while the turn goes from one card to the next. */
+const STEPS = [{ ratio: 1, temp: 0 }, { ratio: 0.45, temp: 0 }, { ratio: 0.15, temp: 0 }, { ratio: 0, temp: 0 }, { ratio: 0.8, temp: 0 }, { ratio: 0.8, temp: 0.3 }].map((step, turn) => ({ ...step, turn }));
 const PACE = 1800;
 let timer = 0;
 

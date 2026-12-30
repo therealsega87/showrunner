@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addBlock, arrange, cleanBlock, cleanFolder, cleanImages, cleanPage, createBlock, createStyle, cropList, cropOf, emptyPage, freePlaces, itemsFor, matchAvatars, overlaps, PAGE, snap, unsent, unusedPlaces, type Block, type PageData } from '../src/model.js';
+import { addBlock, arrange, cleanBlock, cleanFolder, cleanImages, cleanPage, createBlock, createStyle, cropList, cropOf, emptyPage, freePlaces, itemsFor, matchAvatars, overlaps, PAGE, slotOf, snap, unsent, unusedPlaces, type Block, type PageData } from '../src/model.js';
+import { adopt, fontsOf, merge, readShared, share } from '../src/share.js';
 import { isPublic } from '../src/secrets.js';
 
 const data = (id: string, actors: string[], width = 240, height = 200): Block => ({ ...createBlock('data', id, id), actors, width, height });
@@ -140,8 +141,9 @@ it('keeps shared images inside the page', () => {
 
 describe('cards', () => {
   const style = createStyle();
+  const extra = { when: 'always' as const, image: '', slices: 1 };
   const card = (): Block => ({ ...createBlock('card', 'c', 'Card'), actors: ['a', 'b'], items: [
-    { id: 'i', field: 'avatar', text: '', x: 0, y: 0, width: 100, height: 100, style }, { id: 'j', field: 'name', text: '', x: 10, y: 10, width: 80, height: 20, style },
+    { ...extra, id: 'i', field: 'avatar', text: '', x: 0, y: 0, width: 100, height: 100, style }, { ...extra, id: 'j', field: 'name', text: '', x: 10, y: 10, width: 80, height: 20, style },
   ] });
 
   it('gives one piece to each character, in the usual places', () => {
@@ -192,4 +194,51 @@ it('counts only what OBS has to be told', () => {
   expect(unsent(pieces, data.places)).toBe(0);
   expect(unsent(pieces.map((p) => ({ ...p, block: { ...p.block, style: { ...p.block.style, color: '#000000' } } })), data.places)).toBe(0);
   expect(unsent([{ ...pieces[0], width: 5 }], data.places)).toBe(2);
+});
+
+describe('sharing overlays', () => {
+  const style = { ...createStyle(), font: 'Mine' };
+  const card = (): Block => ({ ...createBlock('card', 'c', 'Card'), actors: ['a', 'b'], slots: { b: 5 }, items: [{ id: 'i', field: 'avatar', text: '', when: 'turn', image: '', slices: 1, x: 0, y: 0, width: 50, height: 50, style }], exceptions: { b: { i: { x: 9, y: 9, width: 50, height: 50, hidden: false } } } });
+  const source = (): PageData => arrange({ ...emptyPage(), blocks: [card(), createBlock('chat', 'k', 'Chat')] }).data;
+  const names: Record<string, string> = { a: 'Akra', b: 'Wendel Marrowfield' };
+  const file = (only?: string): string => JSON.stringify(share(source(), (id) => names[id], null, only));
+
+  it('comes back identical in its own world, so the crops in OBS stay right', () => {
+    const people = Object.entries(names).map(([id, name]) => ({ id, name }));
+    const back = merge(source(), adopt(readShared(file()), people, people), true, () => 'new');
+    expect({ ...back, refresh: 0 }).toEqual(source());
+  });
+
+  it('finds the characters by name in another world, with their own layout and their part of the strip', () => {
+    const people = [{ id: 'z', name: 'Extra' }, { id: 'x', name: 'wendel  marrowfield' }, { id: 'y', name: 'Àkra' }];
+    const { blocks, missing } = adopt(readShared(file()), people, people);
+    expect(blocks[0]).toMatchObject({ actors: ['y', 'x'], slots: { x: 5 }, exceptions: { x: { i: { x: 9 } } } });
+    expect(missing).toEqual([]);
+  });
+
+  it('gives a template to the whole party when nobody is in common', () => {
+    const party = ['p', 'q', 'r'].map((id) => ({ id, name: `New ${id}` }));
+    const { blocks, missing } = adopt(readShared(file()), party, party);
+    expect(blocks[0]).toMatchObject({ actors: ['p', 'q', 'r'], slots: { q: 5 }, exceptions: {} });
+    expect(missing).toEqual(['Akra', 'Wendel Marrowfield']);
+  });
+
+  it('adds without touching what is there', () => {
+    const before = source();
+    const after = arrange(merge(before, adopt(readShared(file('c')), [], []), false, () => 'new'));
+    expect(after.data.blocks.map((b) => b.id)).toEqual(['c', 'k', 'new']);
+    for (const [key, place] of Object.entries(before.places)) expect(after.data.places[key]).toEqual(place);
+  });
+
+  it('refuses what is not ours, and names the fonts it needs', () => {
+    for (const [text, problem] of [['{', 'file'], ['{"blocks":[]}', 'file'], ['{"type":"showrunner-graphics","format":9}', 'newer'], ['{"type":"showrunner-graphics","format":1,"blocks":[7]}', 'empty']]) {
+      expect(() => readShared(text)).toThrow(problem);
+    }
+    expect(fontsOf(source().blocks)).toEqual(['Mine']);
+    expect(file()).not.toContain('password');
+  });
+
+  it('gives each character its part of the strip', () => {
+    expect(['a', 'b'].map((id) => slotOf(card(), id))).toEqual([0, 4]);
+  });
 });

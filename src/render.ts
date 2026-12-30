@@ -1,7 +1,7 @@
 import { customAvatar } from './avatar.js';
 import { sampleMessages } from './chat-sample.js';
-import { FIXED_BOX, FIXED_TEXT, itemsFor, type BlockStyle, type ChatStyle, type Piece } from './model.js';
-import { PATH_PREFIX, type Value } from './systems/adapter.js';
+import { FIXED_BOX, FIXED_IMAGE, FIXED_TEXT, itemsFor, slotOf, type BlockStyle, type ChatStyle, type Piece } from './model.js';
+import { PATH_PREFIX, rehearsal, type Value } from './systems/adapter.js';
 import { adapter } from './systems/index.js';
 import { isPublic } from './secrets.js';
 
@@ -28,12 +28,26 @@ function dress(element: HTMLElement, style: BlockStyle): void {
     fill: fill ? faded(fill, style.opacity) : 'transparent', border: `${style.border}px solid ${style.borderColor}`, radius: `${style.radius}px`, 'bar-radius': `${style.radius || { vertical: 6, segments: 3, solid: 99, gradient: 99, ring: 99 }[style.bar]}px`, fit: style.fit,
     high: style.barHigh, middle: style.barMiddle, low: style.barLow, back: faded(style.barBack, 60), 'temp-color': style.tempColor,
     'bar-size': style.barSize ? `${style.barSize}px` : 'initial', segments: style.segments,
+    'turn-fill': style.turnFill, 'turn-color': style.turnColor, 'turn-gap': `${style.turnGap}px`,
   };
   for (const [name, value] of Object.entries(values)) element.style.setProperty(`--sr-${name}`, String(value));
 }
 
+/** What the editor asks for: made-up messages, or a card as if it were in that state. */
+export interface View { sample?: boolean; state?: 'normal' | 'turn' | 'down' }
+
+/** The fight on air. A fight only prepared, or not started, changes nothing. */
+const fight = (): any => game.combats?.find((c: any) => c.active && c.started);
+
+/** A hidden combatant is never shown as acting: it would tell that it is there. */
+function acting(piece: Piece): boolean {
+  if (rehearsal.now) return piece.block.actors.length > 0 && rehearsal.now.turn % piece.block.actors.length === piece.block.actors.indexOf(piece.actorId ?? '');
+  const combatant = fight()?.combatant;
+  return !!combatant && !combatant.hidden && combatant.actorId === piece.actorId;
+}
+
 /** Fills a piece. The editor preview and the OBS page both call this, so they cannot differ. */
-export async function renderPiece(piece: Piece, refresh = 0, sample = false): Promise<HTMLElement> {
+export async function renderPiece(piece: Piece, refresh = 0, view: View = {}): Promise<HTMLElement> {
   const { block } = piece;
   const element = make('div', `sr-piece sr-${block.kind}`);
   element.dataset.piece = piece.key;
@@ -41,14 +55,14 @@ export async function renderPiece(piece: Piece, refresh = 0, sample = false): Pr
   // On a card every element has its own style.
   if (block.kind !== 'card') dress(element, block.style);
   if (block.kind === 'data') renderData(element, piece, refresh);
-  if (block.kind === 'card') renderCard(element, piece, refresh);
+  if (block.kind === 'card') renderCard(element, piece, refresh, view);
   if (block.kind === 'text') element.append(make('div', 'sr-text', block.text));
   if (block.kind === 'turns') renderTurns(element);
   if (block.kind === 'chat') {
     // Foundry and the systems style messages only inside a "chat-log".
     element.classList.add('chat-log');
     if (block.chat.custom) dressChat(element, block.chat);
-    await renderChat(element, piece, refresh, sample);
+    await renderChat(element, piece, refresh, !!view.sample);
   }
   return element;
 }
@@ -117,19 +131,35 @@ function renderData(element: HTMLElement, piece: Piece, refresh: number): void {
   }
 }
 
-function renderCard(element: HTMLElement, piece: Piece, refresh: number): void {
+function renderCard(element: HTMLElement, piece: Piece, refresh: number, view: View): void {
   const actor = game.actors.get(piece.actorId);
   if (!actor) return;
+  element.dataset.turn = String(view.state ? view.state === 'turn' : acting(piece));
+  element.dataset.down = String(view.state ? view.state === 'down' : adapter().down(actor));
+  element.style.setProperty('--sr-down', `grayscale(${piece.block.downGray}%) brightness(${100 - piece.block.downDark}%)`);
   const short = shortNames();
   for (const item of itemsFor(piece.block, piece.actorId)) {
     const box = make('div', 'sr-item');
     box.dataset.item = item.id;
+    // Always drawn, so that it can fade in and its picture is already loaded.
+    box.dataset.when = item.when;
     Object.assign(box.style, { left: `${item.x}px`, top: `${item.y}px`, width: `${item.width}px`, height: `${item.height}px` });
     dress(box, item.style);
-    const fixed = item.field === FIXED_TEXT || item.field === FIXED_BOX;
+    const fixed = [FIXED_TEXT, FIXED_BOX, FIXED_IMAGE].includes(item.field);
     const cell = fixed ? make('div', 'sr-cell') : renderCell(actor, item.field, item.style, refresh, short);
     if (cell && fixed) cell.dataset.field = item.field;
     if (cell && item.field === FIXED_TEXT) cell.append(make('span', 'sr-value', item.text));
+    if (cell && item.field === FIXED_IMAGE && item.image) {
+      const img = document.createElement('img');
+      img.src = item.image;
+      img.alt = '';
+      cell.classList.add('sr-image');
+      if (item.slices > 1) {
+        cell.classList.add('sr-strip');
+        Object.assign(img.style, { width: `${item.slices * 100}%`, left: `${-100 * slotOf(piece.block, piece.actorId)}%` });
+      }
+      cell.append(img);
+    }
     if (cell) box.append(cell);
     element.append(box);
   }
@@ -148,6 +178,8 @@ export function patchData(old: HTMLElement, next: HTMLElement): boolean {
   const after = [...next.querySelectorAll<HTMLElement>('.sr-cell')];
   const place = (c: HTMLElement): string => `${c.parentElement?.dataset.item} ${c.dataset.field} ${c.className}`;
   if (before.length !== after.length || before.some((c, i) => place(c) !== place(after[i]))) return false;
+  // Whose turn it is, and who is down.
+  Object.assign(old.dataset, next.dataset);
   before.forEach((cell, i) => {
     const bar = cell.querySelector<HTMLElement>('.sr-bar');
     const newBar = after[i].querySelector<HTMLElement>('.sr-bar');
@@ -161,7 +193,7 @@ export function patchData(old: HTMLElement, next: HTMLElement): boolean {
 }
 
 function renderTurns(element: HTMLElement): void {
-  const combat = game.combats?.find((c: any) => c.active && c.started);
+  const combat = fight();
   if (!combat) return;
   for (const combatant of combat.turns) {
     if (combatant.hidden) continue;

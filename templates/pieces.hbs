@@ -15,6 +15,11 @@
       {{#if unused}}<button type="button" data-action="free"><i class="fa-solid fa-broom"></i> {{localize "SHOWRUNNER.Pieces.Free"}} ({{unused}})</button>{{/if}}
     </fieldset>
     <fieldset>
+      <legend>{{localize "SHOWRUNNER.Share.Title"}}</legend>
+      <button type="button" data-action="exportAll" {{disabled (not blocks.length)}}><i class="fa-solid fa-file-export"></i> {{localize "SHOWRUNNER.Share.ExportAll"}}</button>
+      <button type="button" data-action="importFile"><i class="fa-solid fa-file-import"></i> {{localize "SHOWRUNNER.Share.Import"}}</button>
+    </fieldset>
+    <fieldset>
       <legend>{{localize "SHOWRUNNER.Avatar.Title"}}</legend>
       <label>{{localize "SHOWRUNNER.Avatar.Folder"}}</label>
       <file-picker name="avatarFolder" type="folder" value="{{avatarFolder}}"></file-picker>
@@ -112,6 +117,7 @@
 
     {{#if isChat}}{{> "modules/showrunner/templates/chat.hbs" chat=chat}}{{/if}}
     {{#unless isCard}}<fieldset class="sr-look"><legend>{{localize "SHOWRUNNER.Block.Look"}}</legend>{{> "modules/showrunner/templates/look.hbs" look}}</fieldset>{{/unless}}
+    <button type="button" data-action="exportOne"><i class="fa-solid fa-file-export"></i> {{localize "SHOWRUNNER.Share.ExportOne"}}</button>
     <button type="button" data-action="remove"><i class="fa-solid fa-trash"></i> {{localize "SHOWRUNNER.Pieces.Delete"}}</button>
     {{else}}<p class="hint">{{localize "SHOWRUNNER.Pieces.Start"}}</p>{{/if}}
   </aside>

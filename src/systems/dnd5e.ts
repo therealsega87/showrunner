@@ -1,4 +1,4 @@
-import { bar, commonFields, field, number, pretend, readCommon, signed, word, type Field, type SystemAdapter, type Value } from './adapter.js';
+import { bar, commonFields, defeated, field, number, pretend, readCommon, signed, word, type Field, type SystemAdapter, type Value } from './adapter.js';
 
 const abilities = (): [string, any][] => Object.entries(CONFIG.DND5E?.abilities ?? {});
 const abbreviation = (key: string, config: any): string => String(config?.abbreviation ?? key).toUpperCase();
@@ -37,6 +37,11 @@ export const dnd5e: SystemAdapter = {
     ...Array.from({ length: 9 }, (_, i) => ({ ...field(`slots.${i + 1}`, 'Spells', 'Slots', String(i + 1)), label: game.i18n.format('SHOWRUNNER.Field.Slots', { level: i + 1 }) })),
     field('slots.pact', 'Spells', 'PactSlots', 'PACT'),
   ],
+  down(actor) {
+    const hp = actor.system?.attributes?.hp;
+    const max = hp?.effectiveMax ?? hp?.max;
+    return defeated(actor) || (max > 0 && pretend(hp.value, max).value === 0);
+  },
   read(actor, id): Value | null {
     const system = actor.system ?? {};
     const attributes = system.attributes ?? {};

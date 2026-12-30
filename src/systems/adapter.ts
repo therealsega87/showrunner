@@ -23,6 +23,8 @@ export interface SystemAdapter {
   fields(): Field[];
   /** null: this character has nothing to show for the field, so it is left out. */
   read(actor: any, fieldId: string): Value | null;
+  /** At 0 hit points, or whatever the system calls out of action. */
+  down(actor: any): boolean;
 }
 
 export const PATH_PREFIX = 'path:';
@@ -35,7 +37,7 @@ export const word = (s: unknown): Value | null => (typeof s === 'string' && s.tr
 export const image = (s: unknown): Value | null => (typeof s === 'string' && s ? { image: s } : null);
 
 /** While the GM tries the bars, every character shows these hit points instead of its own. Nothing is saved on the sheets. */
-export const rehearsal: { now: { ratio: number; temp: number } | null } = { now: null };
+export const rehearsal: { now: { ratio: number; temp: number; turn: number } | null } = { now: null };
 export function pretend(value: unknown, max: unknown, temp: unknown = 0): { value: unknown; temp: number } {
   const real = typeof temp === 'number' && temp > 0 ? temp : 0;
   if (!rehearsal.now || typeof max !== 'number') return { value, temp: real };
@@ -47,6 +49,9 @@ export function bar(value: unknown, max: unknown, temp = 0): Value | null {
   const part = (n: number): number => Math.min(1, Math.max(0, n / max));
   return { ratio: part(value), temp: part(temp), text: `${value}/${max}`, tempText: temp > 0 ? `+${temp}` : '' };
 }
+
+/** Marked as defeated on the map: the same in every system. */
+export const defeated = (actor: any): boolean => !!actor.statuses?.has(CONFIG.specialStatusEffects?.DEFEATED ?? 'dead');
 
 /** Fields every system has, plus any data path typed by the GM. */
 export const commonFields = (): Field[] => [

@@ -9,6 +9,9 @@ export const isOurPage = (): boolean => game.view === 'stream' && new URLSearchP
 
 export function startStreamPage(): void {
   document.body.classList.add('sr-page');
+  // Foundry updates its combat tracker before telling the modules, and this page has none: without a stand-in it stops
+  // with an error when a fight is created or activated, and the turn never gets here.
+  ui.combat ??= { viewed: null, render: async () => undefined };
   const host = document.createElement('div');
   host.id = 'sr-host';
   if (new URLSearchParams(location.search).has('guides')) host.classList.add('sr-guides');
@@ -82,6 +85,12 @@ export function startStreamPage(): void {
   /** An unlinked token has its own actor: it must not repaint the original character. */
   const markActor = (actor: any): void => { if (actor?.documentName === 'Actor' && !actor.isToken) mark(actor.id); };
 
+  /** The turn order, and the cards: one lights up and another goes back to normal. */
+  const markTurn = (): void => {
+    mark('turns');
+    for (const { block, actorId } of readLayout().pieces) if (block.kind === 'card') mark(actorId ?? undefined);
+  };
+
   for (const name of ['createActor', 'updateActor', 'deleteActor']) Hooks.on(name, markActor);
   // The player's name can be on a piece, and it changes with the user or with the character assigned to it.
   Hooks.on('updateUser', () => { for (const { actorId } of readLayout().pieces) mark(actorId ?? undefined); });
@@ -89,8 +98,8 @@ export function startStreamPage(): void {
     Hooks.on(`${action}Item`, (item: any) => markActor(item.actor));
     Hooks.on(`${action}ActiveEffect`, (effect: any) => markActor(effect.parent?.documentName === 'Item' ? effect.parent.actor : effect.parent));
     Hooks.on(`${action}ChatMessage`, () => mark('chat'));
-    Hooks.on(`${action}Combat`, () => mark('turns'));
-    Hooks.on(`${action}Combatant`, () => mark('turns'));
+    Hooks.on(`${action}Combat`, markTurn);
+    Hooks.on(`${action}Combatant`, markTurn);
   }
   followRehearsal(() => { for (const { actorId } of readLayout().pieces) mark(actorId ?? undefined); });
   onStoreChange(() => { everything = true; schedule(); });

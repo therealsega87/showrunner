@@ -31,6 +31,15 @@ body.sr-page > :not(#sr-host) { display: none !important; }
 .sr-item > .sr-cell { width: 100%; height: 100%; box-sizing: border-box; }
 .sr-item > .sr-gauge > .sr-bar { height: 100%; }
 
+/* Who is acting, and who is down. */
+.sr-item:is([data-when="turn"], [data-when="down"]), .sr-card[data-turn="true"] > .sr-item[data-when="other"] { opacity: 0; }
+.sr-card[data-turn="true"] > .sr-item[data-when="turn"], .sr-card[data-down="true"] > .sr-item[data-when="down"] { opacity: 1; }
+.sr-item { transition: opacity 0.4s; }
+.sr-card { transition: filter 0.6s; }
+.sr-card[data-down="true"] { filter: var(--sr-down); }
+.sr-strip { position: relative; }
+.sr-strip img { position: absolute; top: 0; max-width: none; object-fit: fill; }
+
 /* Bars. The numbers are registered so that they slide. The trail follows later and shows what was lost. */
 @property --sr-ratio { syntax: '<number>'; inherits: true; initial-value: 0; }
 @property --sr-late { syntax: '<number>'; inherits: true; initial-value: 0; }
@@ -65,12 +74,14 @@ body.sr-page > :not(#sr-host) { display: none !important; }
 .sr-boxed .sr-text { display: flex; align-items: center; height: 100%; }
 .sr-align-center .sr-text { text-align: center; justify-content: center; }
 .sr-align-right .sr-text { text-align: right; justify-content: flex-end; }
-.sr-turns { display: flex; flex-direction: column; gap: 4px; }
+.sr-turns { display: flex; flex-direction: column; gap: var(--sr-turn-gap); }
 .sr-turn { padding: 0.15em 0.4em; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: var(--sr-radius); }
-.sr-turn.sr-current { opacity: 1; font-weight: 700; background: #a4501f; border-radius: max(var(--sr-radius), 4px); }
+.sr-turn.sr-current { opacity: 1; font-weight: 700; background: var(--sr-turn-fill); color: var(--sr-turn-color); border-radius: max(var(--sr-radius), 4px); }
+.sr-boxed .sr-turn { opacity: 1; }
+.sr-boxed .sr-turn.sr-current { border-radius: var(--sr-radius); }
 .sr-chat { display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; }
 .sr-chat .chat-control { display: none; }
-@media (prefers-reduced-motion: reduce) { .sr-bar { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sr-bar, .sr-item, .sr-card { transition: none; } }
 
 /* Chat messages are Foundry's own. Other modules restyle them with !important: inside a layer ours comes first. */
 @layer sr-chat {

@@ -14,6 +14,7 @@ export const CHOICES = {
   fit: ['cover', 'contain'],
   bar: ['solid', 'gradient', 'segments', 'vertical', 'ring'],
   temp: ['over', 'above', 'none'],
+  when: ['always', 'turn', 'other', 'down'],
 } as const;
 
 export interface BlockStyle {
@@ -44,6 +45,10 @@ export interface BlockStyle {
   tempColor: string;
   numbers: boolean;
   trail: boolean;
+  /** Turn order only: the row of who is acting. */
+  turnFill: string;
+  turnColor: string;
+  turnGap: number;
 }
 
 /** Every part of Foundry's own chat card. Used only when "custom" is on. */
@@ -67,8 +72,15 @@ export interface Item extends Rect {
   field: string;
   text: string;
   style: BlockStyle;
+  /** Always, only while the character is acting, only while it is not, or only at 0 hit points. */
+  when: (typeof CHOICES.when)[number];
+  /** Pictures chosen by the GM. */
+  image: string;
+  /** More than 1: the picture is a strip as wide as this many cards, and each character shows its own part. */
+  slices: number;
 }
 export const FIXED_TEXT = 'fixed:text';
+export const FIXED_IMAGE = 'fixed:image';
 export const FIXED_BOX = 'fixed:box';
 
 /** Where one character wants an element that is somewhere else for the others. */
@@ -95,6 +107,11 @@ export interface Block {
   items: Item[];
   /** Cards only: character id, then element id. */
   exceptions: Record<string, Record<string, Exception>>;
+  /** Cards only: which part of a strip belongs to each character, from 1. Without a number they follow their order. */
+  slots: Record<string, number>;
+  /** Cards only: how gray and how dark a character at 0 hit points becomes, in percent. */
+  downGray: number;
+  downDark: number;
 }
 
 export interface Point { x: number; y: number }
@@ -130,6 +147,7 @@ export const createStyle = (): BlockStyle => ({
   fill: '#15131a', opacity: 100, border: 0, borderColor: '#c9a227', radius: 0,
   bar: 'solid', barSize: 0, segments: 10, barHigh: '#4fae5b', barMiddle: '#e8a22e', barLow: '#d8453b', barBack: '#000000',
   temp: 'over', tempColor: '#4fb3ff', numbers: false, trail: true,
+  turnFill: '#a4501f', turnColor: '#ffffff', turnGap: 4,
 });
 
 const LIGHT: ChatStyle = {
@@ -161,7 +179,7 @@ export function createBlock(kind: BlockKind, id: string, name: string): Block {
     id, name, kind, width, height,
     fields: [], actors: [], live: true, text: '', messages: 5, rollsOnly: false,
     style: { ...createStyle(), box: kind === 'chat' ? 'light' : 'none' },
-    chat: { ...LIGHT }, items: [], exceptions: {},
+    chat: { ...LIGHT }, items: [], exceptions: {}, slots: {}, downGray: 100, downDark: 25,
   };
 }
 
@@ -293,12 +311,17 @@ function cleanValues<T extends object>(raw: unknown, base: T, limits: Record<str
     return [key, HEX.test(old) && !HEX.test(value) ? old : value];
   })) as T;
 }
-const STYLE_LIMITS = { columns: [1, 12], size: [8, 400], border: [0, 40], radius: [0, 1000], barSize: [0, 400], segments: [2, 50] } as const;
+const STYLE_LIMITS = { columns: [1, 12], size: [8, 400], border: [0, 40], radius: [0, 1000], barSize: [0, 400], segments: [2, 50], turnGap: [0, 100] } as const;
 const CHAT_LIMITS = { cardBorder: [0, 20], cardPadding: [0, 60], accent: [0, 40], nameSize: [6, 100], titleSize: [6, 100], textSize: [6, 100], totalSize: [6, 200], rollBorder: [0, 20] } as const;
 
-/** Before 0.5.0 a light or dark box always had round corners of 4 pixels. */
-export const cleanStyle = (raw: unknown, base = createStyle()): BlockStyle =>
-  cleanValues(raw, isObject(raw) && (raw.box === 'light' || raw.box === 'dark') ? { ...base, radius: 4 } : base, STYLE_LIMITS);
+/** Before 0.5.0 a light or dark box always had round corners, and before 0.6.0 the acting row used the color of the others. */
+export function cleanStyle(raw: unknown, base = createStyle()): BlockStyle {
+  const v = isObject(raw) ? raw : {};
+  const old = { ...base };
+  if (v.box === 'light' || v.box === 'dark') old.radius = 4;
+  if (typeof v.color === 'string' && HEX.test(v.color)) old.turnColor = v.color;
+  return cleanValues(raw, old, STYLE_LIMITS);
+}
 export const cleanChat = (raw: unknown): ChatStyle => cleanValues(raw, LIGHT, CHAT_LIMITS);
 
 /** Elements can be tiny, and may stick out, but some of them always stays on the card. */
@@ -312,7 +335,8 @@ function cleanItems(raw: unknown, width: number, height: number): Item[] {
   const items: Item[] = [];
   for (const i of Array.isArray(raw) ? raw : []) {
     if (!isObject(i) || typeof i.id !== 'string' || !i.id || typeof i.field !== 'string' || !i.field || items.some((x) => x.id === i.id)) continue;
-    items.push({ id: i.id, field: i.field, text: typeof i.text === 'string' ? i.text : '', style: cleanStyle(i.style), ...cleanRect(i, width, height) });
+    items.push({ id: i.id, field: i.field, text: typeof i.text === 'string' ? i.text : '', style: cleanStyle(i.style),
+      when: oneOf(i.when, CHOICES.when, 'always'), image: typeof i.image === 'string' ? i.image : '', slices: whole(i.slices, 1, 20, 1), ...cleanRect(i, width, height) });
   }
   return items;
 }
@@ -327,6 +351,9 @@ function cleanExceptions(raw: unknown, items: Item[], width: number, height: num
   }
   return all;
 }
+
+/** The part of a strip that belongs to a character, from 0. */
+export const slotOf = (block: Block, actorId: string | null): number => (block.slots[actorId ?? ''] ?? Math.max(0, block.actors.indexOf(actorId ?? '')) + 1) - 1;
 
 /** The elements of a card as one character shows them. */
 export function itemsFor(block: Block, actorId: string | null): Item[] {
@@ -386,6 +413,9 @@ export function cleanBlock(raw: unknown): Block | null {
     actors: strings(raw.actors),
     width, height, items,
     exceptions: cleanExceptions(raw.exceptions, items, width, height),
+    slots: Object.fromEntries(Object.entries(isObject(raw.slots) ? raw.slots : {}).filter(([, n]) => typeof n === 'number').map(([id, n]) => [id, whole(n, 1, 20, 1)])),
+    downGray: whole(raw.downGray, 0, 100, base.downGray),
+    downDark: whole(raw.downDark, 0, 90, base.downDark),
     live: raw.live !== false,
     text: typeof raw.text === 'string' ? raw.text : '',
     messages: whole(raw.messages, 1, 30, base.messages),
@@ -420,7 +450,7 @@ export const cropList = (pieces: Rect[]): string => pieces.map((p) => [p.x, p.y,
 export const cleanFolder = (raw: unknown): string => (typeof raw === 'string' ? raw.trim().replace(/^\/+|\/+$/g, '') : '');
 
 const IMAGES = ['webp', 'png', 'jpg', 'jpeg', 'avif', 'gif', 'svg'];
-const letters = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+export const letters = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const decode = (s: string): string => { try { return decodeURIComponent(s); } catch { return s; } };
 
 /**

@@ -48,9 +48,12 @@ The page starts empty. You add only what you want on screen.
 A **Character Card** is one overlay for each character, designed once for the whole party.
 
 - **Place everything freely**, one element on top of the other if you like, with a grid, guides, layers and undo.
+- **Cards follow the fight.** Any element can appear only on the character's turn, and characters at 0 hit points turn gray.
+- **Use your own pictures**, even one strip as wide as the whole party: each character shows its own part.
 - **Someone needs a different layout?** Turn on **Only for** and move or hide elements for that character alone.
-- **Five styles of hit point bar**, with your colors, the numbers inside and temporary hit points on top. **Try the Bars** shows a hit and a cure on stream without touching the sheets.
+- **Five styles of hit point bar**, with your colors, the numbers inside and temporary hit points on top. **Try Live Effects** shows hits, cures and turns on stream without touching the sheets.
 - **Restyle the chat** too. Every part of Foundry's own messages can change: box, borders, fonts, colors, results and dice.
+- **Take it with you.** Export your overlays to a JSON file and import them in another world, or share them.
 - **Already have an overlay?** **Turn into a Card** keeps its crops in OBS.
 
 ## 📡 One button to OBS

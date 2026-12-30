@@ -11,7 +11,7 @@ type Choice = { value: string; label: string };
 const choices = (key: keyof typeof CHOICES): Choice[] => CHOICES[key].map((value) => ({ value, label: t(`${key[0].toUpperCase()}${key.slice(1)}.${value}`) }));
 const fontChoices = (current: string[]): Choice[] => [...new Set([...allFonts(), ...current])].map((value) => ({ value, label: value }));
 
-export interface Shown { box?: boolean; text?: boolean; grid?: boolean; bar?: boolean; image?: boolean }
+export interface Shown { box?: boolean; text?: boolean; grid?: boolean; bar?: boolean; image?: boolean; turns?: boolean }
 export const look = (style: BlockStyle, show: Shown): object => ({
   prefix: 'style', style, show,
   choices: { ...Object.fromEntries((Object.keys(CHOICES) as (keyof typeof CHOICES)[]).map((key) => [key, choices(key)])), font: fontChoices([style.font]) },

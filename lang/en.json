@@ -36,7 +36,7 @@
       "Refresh": "Refresh Overlays",
       "Free": "Free Unused Space",
       "FreeText": "Give back the space kept for removed overlays? Do it after deleting their old crops in OBS, or those crops may show something else.",
-      "TryBars": "Try the Bars",
+      "TryBars": "Try Live Effects",
       "MakeCard": "Turn into a Card",
       "MakeCardText": "Turn \"{name}\" into a card? You can then place every element freely. It keeps its place and size, so its crops in OBS stay right.",
       "Unlinked": "These tokens are not linked to their character, so damage on the token does not reach the overlays: {names}. Turn on Link Actor Data in the token.",
@@ -315,7 +315,10 @@
       "Temp": "Temporary HP",
       "TempColor": "Temporary HP Color",
       "Numbers": "Show the numbers",
-      "Trail": "Show lost HP for a moment"
+      "Trail": "Show lost HP for a moment",
+      "TurnFill": "Acting Row",
+      "TurnColor": "Acting Row Text",
+      "TurnGap": "Space Between (px)"
     },
     "Chat": {
       "Title": "Message Style",
@@ -385,7 +388,46 @@
       "AlignBottom": "Align bottom",
       "Fill": "Fill the card",
       "Gone": "This card no longer exists.",
-      "Pick": "Click an element to move it, resize it and change its style."
+      "Pick": "Click an element to move it, resize it and change its style.",
+      "Image": "Picture",
+      "TurnFrame": "Turn Frame",
+      "View": "Show As",
+      "WhenLabel": "Shown",
+      "When": {
+        "always": "Always",
+        "turn": "Only on their turn",
+        "other": "Only when it is not their turn",
+        "down": "Only when down (0 HP)"
+      },
+      "State": {
+        "normal": "Normal",
+        "turn": "On their turn",
+        "down": "Down (0 HP)"
+      },
+      "Slot": "Part of the strip for {name}",
+      "SlotHint": "Which part of a strip picture this character shows, from the left.",
+      "Slices": "Cards in the Picture",
+      "SlicesHint": "1: the whole picture on every card. More: the picture is a strip, and each character shows its own part.",
+      "DownGray": "Down: Gray (%)",
+      "DownDark": "Darker (%)"
+    },
+    "Share": {
+      "Title": "Import and Export",
+      "ExportAll": "Export All Overlays",
+      "ExportOne": "Export Overlay",
+      "Import": "Import Overlays",
+      "File": "File",
+      "Add": "Add to the overlays I have",
+      "Replace": "Replace all my overlays",
+      "Hint": "Characters are matched by name. Before replacing, a copy of your overlays is downloaded.",
+      "Done": "Overlays imported: {count}.",
+      "Missing": "Not in this world: {names}. Your party took their place.",
+      "Lacks": "Missing here: {names}. Pictures and fonts are not in the file: add them, or choose others.",
+      "Problem": {
+        "file": "This is not a Showrunner file.",
+        "newer": "This file was made with a newer version of Showrunner.",
+        "empty": "There are no overlays in this file."
+      }
     }
   }
 }

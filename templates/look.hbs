@@ -37,3 +37,8 @@
 <label class="checkbox"><input type="checkbox" name="{{prefix}}.trail" {{checked style.trail}} data-save> <span>{{localize "SHOWRUNNER.Look.Trail"}}</span></label>
 </details>
 {{/if}}
+{{#if show.turns}}
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnFill"}}</label><div class="form-fields"><color-picker name="{{prefix}}.turnFill" value="{{style.turnFill}}" data-save></color-picker></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnColor"}}</label><div class="form-fields"><color-picker name="{{prefix}}.turnColor" value="{{style.turnColor}}" data-save></color-picker></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnGap"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.turnGap" value="{{style.turnGap}}" min="0" max="100" data-save></div></div>
+{{/if}}

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0
+
+- **Cards that follow the fight:** any element of a card can appear only while its character is acting, only while it is not, or only at 0 hit points. **Turn Frame** adds a border that lights up in one click.
+- **Your own pictures on cards.** A picture can also be a strip as wide as the whole party: each character shows its own part.
+- **Characters at 0 hit points turn gray.** How gray and how dark is up to you.
+- **Show As** in the Card Editor shows a card in its normal state, on its turn or down, without a fight. Try the Bars is now **Try Live Effects**, and includes turns and falls.
+- **Import and export** all your overlays, or one of them, in a JSON file. Characters are matched by name, and a copy of your overlays is saved before they are replaced.
+- Colors and spacing for the acting row of the turn order.
+- Fixed: a fight created or activated while OBS was open could leave the overlays behind until the next change.
+
 ## 0.5.0
 
 - **Character Card:** a new overlay where you place every element freely, one on top of the other if you like, with a grid, guides, layers, undo and fixed texts and boxes. It is one crop for each character in OBS, instead of one for each stat.

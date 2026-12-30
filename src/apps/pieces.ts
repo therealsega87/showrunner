@@ -11,6 +11,7 @@ import { followRehearsal } from '../rehearsal.js';
 import { changePage, MODULE_ID, onStoreChange, observer, readAvatarFolder, readAvatars, readHiddenPanels, readHiding, readLayout, readSent, startRehearsal, writeAvatarFolder, writeAvatars, writeHiddenPanels } from '../store.js';
 import { PATH_PREFIX, t } from '../systems/adapter.js';
 import { adapter } from '../systems/index.js';
+import { exportAll, exportOne, importFile } from './share.js';
 import { openWindow } from './single.js';
 
 const ID = 'showrunner-pieces';
@@ -66,6 +67,9 @@ function define(): any {
         addCard(this: any) { return this.addCard(); },
         editCard(this: any) { return openCard(this.selected); },
         makeCard(this: any) { return this.makeCard(); },
+        exportAll: () => exportAll(),
+        exportOne(this: any) { exportOne(this.selected); },
+        importFile: () => importFile(),
         tryBars: () => startRehearsal(),
         zoom(this: any) { this.close = !this.close; return this.render(); },
         chatLook(this: any, _e: Event, el: HTMLElement) { return this.edit((b: Block) => { b.chat = { ...CHAT_LOOKS[el.dataset.look!] }; }); },
@@ -194,7 +198,7 @@ function define(): any {
           .map((a: any) => ({ id: a.id, name: a.name, checked: block?.actors.includes(a.id) })),
         chosen: block?.fields.map((id: string) => ({ id, label: label(id) })),
         groups: catalogue(block?.fields), search: this.search,
-        look: block && look(block.style, { box: block.kind !== 'chat' || !block.chat.custom, text: block.kind !== 'chat', grid: block.kind === 'data', bar: block.kind === 'data', image: block.kind === 'data' }),
+        look: block && look(block.style, { box: block.kind !== 'chat' || !block.chat.custom, text: block.kind !== 'chat', grid: block.kind === 'data', bar: block.kind === 'data', image: block.kind === 'data', turns: block.kind === 'turns' }),
         chat: block?.kind === 'chat' && chatLook(block.chat),
         crops: this.layout.pieces.filter((p) => p.block.id === this.selected).map((p) => {
           const c = cropOf(p);
@@ -256,7 +260,7 @@ function define(): any {
         clearTimeout(this.#soon);
         this.#soon = window.setTimeout(() => { if (this.rendered) void this.preview(); }, 300);
       };
-      for (const name of ['updateActor', 'createChatMessage', 'deleteChatMessage', 'updateCombat', 'deleteCombat']) this.#hooks.push([name, Hooks.on(name, later)]);
+      for (const name of ['updateActor', 'createChatMessage', 'deleteChatMessage', 'updateCombat', 'deleteCombat', 'createCombatant', 'updateCombatant', 'deleteCombatant']) this.#hooks.push([name, Hooks.on(name, later)]);
     }
 
     typing = 0;
@@ -293,7 +297,7 @@ function define(): any {
       });
       this.#resize.observe(box);
       const drawn = await Promise.all(this.layout.pieces.map(async (piece) => {
-        const element = await renderPiece(piece, this.layout.data.refresh, this.sample);
+        const element = await renderPiece(piece, this.layout.data.refresh, { sample: this.sample });
         element.classList.toggle('sr-selected', piece.block.id === this.selected);
         element.dataset.tooltip = pieceName(piece.block, piece.actorId);
         element.dataset.action = 'select';
