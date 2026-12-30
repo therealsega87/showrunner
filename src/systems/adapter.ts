@@ -10,8 +10,11 @@ export interface Field {
 
 export interface Value {
   text?: string;
-  /** 0 to 1, drawn as a bar. */
+  /** 0 to 1, drawn as a bar. The text is what the bar writes on itself, when asked. */
   ratio?: number;
+  /** Temporary points, as a part of the same maximum. */
+  temp?: number;
+  tempText?: string;
   image?: string;
 }
 
@@ -30,8 +33,20 @@ export const number = (n: unknown): Value | null => (typeof n === 'number' && Nu
 export const signed = (n: unknown): Value | null => (typeof n === 'number' && Number.isFinite(n) ? { text: n < 0 ? String(n) : `+${n}` } : null);
 export const word = (s: unknown): Value | null => (typeof s === 'string' && s.trim() ? { text: s } : null);
 export const image = (s: unknown): Value | null => (typeof s === 'string' && s ? { image: s } : null);
-export const bar = (value: unknown, max: unknown): Value | null =>
-  typeof value === 'number' && typeof max === 'number' && max > 0 ? { ratio: Math.min(1, Math.max(0, value / max)) } : null;
+
+/** While the GM tries the bars, every character shows these hit points instead of its own. Nothing is saved on the sheets. */
+export const rehearsal: { now: { ratio: number; temp: number } | null } = { now: null };
+export function pretend(value: unknown, max: unknown, temp: unknown = 0): { value: unknown; temp: number } {
+  const real = typeof temp === 'number' && temp > 0 ? temp : 0;
+  if (!rehearsal.now || typeof max !== 'number') return { value, temp: real };
+  return { value: Math.round(max * rehearsal.now.ratio), temp: Math.round(max * rehearsal.now.temp) };
+}
+
+export function bar(value: unknown, max: unknown, temp = 0): Value | null {
+  if (typeof value !== 'number' || typeof max !== 'number' || max <= 0) return null;
+  const part = (n: number): number => Math.min(1, Math.max(0, n / max));
+  return { ratio: part(value), temp: part(temp), text: `${value}/${max}`, tempText: temp > 0 ? `+${temp}` : '' };
+}
 
 /** Fields every system has, plus any data path typed by the GM. */
 export const commonFields = (): Field[] => [

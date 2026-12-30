@@ -3,13 +3,16 @@ import { openImages, registerImagesMenu } from './apps/images.js';
 import { openPieces, registerMenu } from './apps/pieces.js';
 import { scanAvatars } from './avatar.js';
 import { startCamera } from './camera.js';
+import { keepOwnPage } from './obs-page.js';
+import { reportPanels } from './panels.js';
 import { startGameView } from './game-view.js';
 import { followImageWindows, startSharedImages } from './shared-images.js';
-import { MODULE_ID, moveOldSettings, readLayout, registerStore } from './store.js';
+import { isObserver, MODULE_ID, moveOldSettings, readLayout, registerStore } from './store.js';
 import { isOurPage, startStreamPage } from './stream-page.js';
 
 export function init(): void {
   registerStore();
+  keepOwnPage();
   registerMenu();
   registerCameraMenu();
   registerImagesMenu();
@@ -32,6 +35,7 @@ export function setup(): void {
 export async function ready(): Promise<void> {
   if (game.view === 'game') {
     startSharedImages();
+    if (isObserver()) reportPanels();
     if (game.user.isGM) followImageWindows();
   }
   // One GM is enough for these.

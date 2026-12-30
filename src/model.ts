@@ -3,18 +3,76 @@
 export const PAGE = { width: 1920, height: 1080 } as const;
 export const MIN_SIZE = 20;
 
-export const KINDS = ['data', 'chat', 'turns', 'text'] as const;
+export const KINDS = ['data', 'card', 'chat', 'turns', 'text'] as const;
 export type BlockKind = (typeof KINDS)[number];
+
+export const CHOICES = {
+  labels: ['none', 'before', 'above'],
+  box: ['none', 'light', 'dark', 'custom'],
+  align: ['left', 'center', 'right'],
+  shadow: ['none', 'soft', 'outline'],
+  fit: ['cover', 'contain'],
+  bar: ['solid', 'gradient', 'segments', 'vertical', 'ring'],
+  temp: ['over', 'above', 'none'],
+} as const;
 
 export interface BlockStyle {
   columns: number;
-  labels: 'none' | 'before' | 'above';
-  box: 'none' | 'light' | 'dark';
-  align: 'left' | 'center' | 'right';
+  labels: (typeof CHOICES.labels)[number];
+  box: (typeof CHOICES.box)[number];
+  align: (typeof CHOICES.align)[number];
   font: string;
   size: number;
   color: string;
+  shadow: (typeof CHOICES.shadow)[number];
+  fit: (typeof CHOICES.fit)[number];
+  /** The box around text, bars and pictures. The fill color is used by the "custom" box only. */
+  fill: string;
+  opacity: number;
+  border: number;
+  borderColor: string;
+  radius: number;
+  bar: (typeof CHOICES.bar)[number];
+  /** Pixels. 0: it follows the text size, or fills its element on a card. */
+  barSize: number;
+  segments: number;
+  barHigh: string;
+  barMiddle: string;
+  barLow: string;
+  barBack: string;
+  temp: (typeof CHOICES.temp)[number];
+  tempColor: string;
+  numbers: boolean;
+  trail: boolean;
 }
+
+/** Every part of Foundry's own chat card. Used only when "custom" is on. */
+export interface ChatStyle {
+  custom: boolean;
+  gap: number;
+  cardColor: string; cardOpacity: number; cardBorder: number; cardBorderColor: string; cardRadius: number; cardPadding: number;
+  accent: number; accentColor: string;
+  nameFont: string; nameSize: number; nameColor: string;
+  titleFont: string; titleSize: number; titleColor: string;
+  textFont: string; textSize: number; textColor: string;
+  rollColor: string; rollOpacity: number; rollBorder: number; rollBorderColor: string; rollRadius: number;
+  totalFont: string; totalSize: number; totalColor: string;
+  dieColor: string; dieText: string; criticalColor: string; fumbleColor: string;
+  portrait: boolean; time: boolean; die: boolean; tags: boolean; buttons: boolean;
+}
+
+/** An element of a card: a stat, a fixed text or a plain box, wherever the GM puts it. Later ones are drawn on top. */
+export interface Item extends Rect {
+  id: string;
+  field: string;
+  text: string;
+  style: BlockStyle;
+}
+export const FIXED_TEXT = 'fixed:text';
+export const FIXED_BOX = 'fixed:box';
+
+/** Where one character wants an element that is somewhere else for the others. */
+export interface Exception extends Rect { hidden: boolean }
 
 /** What the GM chose to share. A data block makes one piece for each chosen character. */
 export interface Block {
@@ -32,6 +90,11 @@ export interface Block {
   messages: number;
   rollsOnly: boolean;
   style: BlockStyle;
+  chat: ChatStyle;
+  /** Cards only. */
+  items: Item[];
+  /** Cards only: character id, then element id. */
+  exceptions: Record<string, Record<string, Exception>>;
 }
 
 export interface Point { x: number; y: number }
@@ -58,22 +121,53 @@ export interface Layout {
   unplaced: string[];
 }
 
-const SIZES: Record<BlockKind, [number, number]> = { data: [320, 120], chat: [380, 700], turns: [300, 420], text: [400, 80] };
+const SIZES: Record<BlockKind, [number, number]> = { data: [320, 120], card: [240, 240], chat: [380, 700], turns: [300, 420], text: [400, 80] };
 
 export const emptyPage = (): PageData => ({ version: 1, blocks: [], places: {}, refresh: 0 });
+
+export const createStyle = (): BlockStyle => ({
+  columns: 1, labels: 'none', box: 'none', align: 'left', font: 'Signika', size: 32, color: '#ffffff', shadow: 'none', fit: 'cover',
+  fill: '#15131a', opacity: 100, border: 0, borderColor: '#c9a227', radius: 0,
+  bar: 'solid', barSize: 0, segments: 10, barHigh: '#4fae5b', barMiddle: '#e8a22e', barLow: '#d8453b', barBack: '#000000',
+  temp: 'over', tempColor: '#4fb3ff', numbers: false, trail: true,
+});
+
+const LIGHT: ChatStyle = {
+  custom: false, gap: 6,
+  cardColor: '#ece8de', cardOpacity: 100, cardBorder: 0, cardBorderColor: '#8a7f6a', cardRadius: 6, cardPadding: 8, accent: 0, accentColor: '#7a1f1f',
+  nameFont: 'Signika', nameSize: 18, nameColor: '#191813', titleFont: 'Signika', titleSize: 14, titleColor: '#4b4a44', textFont: 'Signika', textSize: 14, textColor: '#191813',
+  rollColor: '#000000', rollOpacity: 8, rollBorder: 1, rollBorderColor: '#9f9a8c', rollRadius: 4, totalFont: 'Signika', totalSize: 22, totalColor: '#191813',
+  dieColor: '#8d887b', dieText: '#ffffff', criticalColor: '#1d7a2f', fumbleColor: '#b3261e',
+  portrait: false, time: true, die: true, tags: true, buttons: false,
+};
+/** Starting points for the chat. The GM changes any part afterwards. */
+export const CHAT_LOOKS: Record<string, ChatStyle> = {
+  parchment: { ...LIGHT, custom: true },
+  midnight: {
+    ...LIGHT, custom: true, cardColor: '#15131a', cardOpacity: 92, cardBorder: 1, cardBorderColor: '#3d3850', accent: 4, accentColor: '#c9a227',
+    nameColor: '#f4e9cf', titleColor: '#b8b0a0', textColor: '#e6e0d4', rollColor: '#ffffff', rollOpacity: 7, rollBorderColor: '#4a4460',
+    totalColor: '#ffffff', dieColor: '#4a4460', criticalColor: '#6fdc7f', fumbleColor: '#ff6b5e', portrait: true, time: false, tags: false,
+  },
+  glass: {
+    ...LIGHT, custom: true, cardColor: '#000000', cardOpacity: 45, cardRadius: 12, nameColor: '#ffffff', titleColor: '#dddddd', textColor: '#ffffff',
+    rollColor: '#ffffff', rollOpacity: 12, rollBorder: 0, rollRadius: 8, totalSize: 28, totalColor: '#ffffff', dieColor: '#666666',
+    criticalColor: '#8bf59a', fumbleColor: '#ff8a80', portrait: true, time: false, tags: false,
+  },
+};
 
 export function createBlock(kind: BlockKind, id: string, name: string): Block {
   const [width, height] = SIZES[kind];
   return {
     id, name, kind, width, height,
     fields: [], actors: [], live: true, text: '', messages: 5, rollsOnly: false,
-    style: { columns: 1, labels: 'none', box: kind === 'chat' ? 'light' : 'none', align: 'left', font: 'Signika', size: 32, color: '#ffffff' },
+    style: { ...createStyle(), box: kind === 'chat' ? 'light' : 'none' },
+    chat: { ...LIGHT }, items: [], exceptions: {},
   };
 }
 
 export const pieceKey = (blockId: string, actorId: string | null): string => (actorId ? `${blockId}:${actorId}` : blockId);
 
-const owners = (block: Block): (string | null)[] => (block.kind === 'data' ? block.actors : [null]);
+const owners = (block: Block): (string | null)[] => (block.kind === 'data' || block.kind === 'card' ? block.actors : [null]);
 
 export const overlaps = (a: Rect, b: Rect): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -185,31 +279,119 @@ export function whole(v: unknown, min: number, max: number, fallback: number): n
   return v === null || v === '' || !Number.isFinite(n) ? fallback : Math.min(max, Math.max(min, n));
 }
 
+const HEX = /^#[0-9a-f]{6}$/i;
+/** Keeps the saved values that are of the right kind. Limits are for the numbers. */
+function cleanValues<T extends object>(raw: unknown, base: T, limits: Record<string, readonly [number, number]>): T {
+  const v = isObject(raw) ? raw : {};
+  return Object.fromEntries(Object.entries(base).map(([key, old]) => {
+    const value = v[key];
+    const list = (CHOICES as Record<string, readonly string[]>)[key];
+    if (typeof old === 'number') return [key, whole(value, ...(limits[key] ?? [0, 100]), old)];
+    if (typeof old === 'boolean') return [key, typeof value === 'boolean' ? value : old];
+    if (list) return [key, oneOf(value, list, old)];
+    if (typeof value !== 'string' || !value) return [key, old];
+    return [key, HEX.test(old) && !HEX.test(value) ? old : value];
+  })) as T;
+}
+const STYLE_LIMITS = { columns: [1, 12], size: [8, 400], border: [0, 40], radius: [0, 1000], barSize: [0, 400], segments: [2, 50] } as const;
+const CHAT_LIMITS = { cardBorder: [0, 20], cardPadding: [0, 60], accent: [0, 40], nameSize: [6, 100], titleSize: [6, 100], textSize: [6, 100], totalSize: [6, 200], rollBorder: [0, 20] } as const;
+
+/** Before 0.5.0 a light or dark box always had round corners of 4 pixels. */
+export const cleanStyle = (raw: unknown, base = createStyle()): BlockStyle =>
+  cleanValues(raw, isObject(raw) && (raw.box === 'light' || raw.box === 'dark') ? { ...base, radius: 4 } : base, STYLE_LIMITS);
+export const cleanChat = (raw: unknown): ChatStyle => cleanValues(raw, LIGHT, CHAT_LIMITS);
+
+/** Elements can be tiny, and may stick out, but some of them always stays on the card. */
+export function cleanRect(raw: unknown, width: number, height: number): Rect {
+  const r = isObject(raw) ? raw : {};
+  const w = whole(r.width, 4, PAGE.width, 100), h = whole(r.height, 4, PAGE.height, 40);
+  return { x: whole(r.x, 4 - w, width - 4, 0), y: whole(r.y, 4 - h, height - 4, 0), width: w, height: h };
+}
+
+function cleanItems(raw: unknown, width: number, height: number): Item[] {
+  const items: Item[] = [];
+  for (const i of Array.isArray(raw) ? raw : []) {
+    if (!isObject(i) || typeof i.id !== 'string' || !i.id || typeof i.field !== 'string' || !i.field || items.some((x) => x.id === i.id)) continue;
+    items.push({ id: i.id, field: i.field, text: typeof i.text === 'string' ? i.text : '', style: cleanStyle(i.style), ...cleanRect(i, width, height) });
+  }
+  return items;
+}
+
+function cleanExceptions(raw: unknown, items: Item[], width: number, height: number): Block['exceptions'] {
+  const all: Block['exceptions'] = {};
+  for (const [actorId, places] of Object.entries(isObject(raw) ? raw : {})) {
+    const own = Object.fromEntries(Object.entries(isObject(places) ? places : {})
+      .filter(([id, e]) => isObject(e) && items.some((i) => i.id === id))
+      .map(([id, e]) => [id, { ...cleanRect(e, width, height), hidden: (e as any).hidden === true }]));
+    if (Object.keys(own).length) all[actorId] = own;
+  }
+  return all;
+}
+
+/** The elements of a card as one character shows them. */
+export function itemsFor(block: Block, actorId: string | null): Item[] {
+  const own = block.exceptions[actorId ?? ''] ?? {};
+  return block.items.filter((i) => !own[i.id]?.hidden).map((i) => {
+    if (!own[i.id]) return i;
+    const { x, y, width, height } = own[i.id];
+    return { ...i, x, y, width, height };
+  });
+}
+
+export interface Snapped { rect: Rect; guides: { axis: 'x' | 'y'; at: number }[] }
+/**
+ * Brings a dragged element to the grid, or to the edges and centers of the card and of the others, which win when close.
+ * edges says what moves: all of it, or only the sides being pulled.
+ */
+export function snap(rect: Rect, others: Rect[], card: { width: number; height: number }, grid: number, near: number, edges = 'move'): Snapped {
+  const guides: Snapped['guides'] = [];
+  const axis = (name: 'x' | 'y', start: number, size: number, total: number, low: boolean, high: boolean): [number, number] => {
+    const lines = [0, total / 2, total, ...others.flatMap((o) => (name === 'x' ? [o.x, o.x + o.width / 2, o.x + o.width] : [o.y, o.y + o.height / 2, o.y + o.height]))];
+    const moving = low === high ? (low ? [0, size / 2, size] : []) : [low ? 0 : size];
+    let best: { shift: number; at: number } | null = null;
+    for (const part of moving) for (const at of lines) {
+      const shift = at - (start + part);
+      if (Math.abs(shift) <= near && (!best || Math.abs(shift) < Math.abs(best.shift))) best = { shift, at };
+    }
+    if (best) guides.push({ axis: name, at: best.at });
+    const point = low ? start : start + size;
+    const shift = !moving.length ? 0 : best ? best.shift : grid > 1 ? Math.round(point / grid) * grid - point : 0;
+    if (low && high) return [Math.round(start + shift), size];
+    if (low) return [Math.round(start + shift), Math.max(4, Math.round(size - shift))];
+    return [start, Math.max(4, Math.round(size + shift))];
+  };
+  const all = edges === 'move';
+  const [x, width] = axis('x', rect.x, rect.width, card.width, all || edges.includes('w'), all || edges.includes('e'));
+  const [y, height] = axis('y', rect.y, rect.height, card.height, all || edges.includes('n'), all || edges.includes('s'));
+  return { rect: { x, y, width, height }, guides };
+}
+
+/** What OBS does not know yet. Colors, fonts and stats travel by themselves: only places and sizes need a new send. */
+export function unsent(pieces: (Rect & { key: string })[], sent: Record<string, Rect>): number {
+  const changed = pieces.filter((p) => { const s = sent[p.key]; return !s || s.x !== p.x || s.y !== p.y || s.width !== p.width || s.height !== p.height; });
+  return changed.length + Object.keys(sent).filter((key) => !pieces.some((p) => p.key === key)).length;
+}
+
 /** Accepts whatever was saved and returns usable data. */
 export function cleanBlock(raw: unknown): Block | null {
   if (!isObject(raw) || typeof raw.id !== 'string' || !raw.id || raw.id.includes(':')) return null;
   const kind = oneOf(raw.kind, KINDS, 'data');
   const base = createBlock(kind, raw.id, typeof raw.name === 'string' ? raw.name : '');
-  const s = isObject(raw.style) ? raw.style : {};
+  const width = whole(raw.width, MIN_SIZE, PAGE.width, base.width);
+  const height = whole(raw.height, MIN_SIZE, PAGE.height, base.height);
+  const items = cleanItems(raw.items, width, height);
   return {
     ...base,
     fields: strings(raw.fields),
     actors: strings(raw.actors),
-    width: whole(raw.width, MIN_SIZE, PAGE.width, base.width),
-    height: whole(raw.height, MIN_SIZE, PAGE.height, base.height),
+    width, height, items,
+    exceptions: cleanExceptions(raw.exceptions, items, width, height),
     live: raw.live !== false,
     text: typeof raw.text === 'string' ? raw.text : '',
     messages: whole(raw.messages, 1, 30, base.messages),
     rollsOnly: raw.rollsOnly === true,
-    style: {
-      columns: whole(s.columns, 1, 12, base.style.columns),
-      labels: oneOf(s.labels, ['none', 'before', 'above'] as const, base.style.labels),
-      box: oneOf(s.box, ['none', 'light', 'dark'] as const, base.style.box),
-      align: oneOf(s.align, ['left', 'center', 'right'] as const, base.style.align),
-      font: typeof s.font === 'string' && s.font ? s.font : base.style.font,
-      size: whole(s.size, 8, 400, base.style.size),
-      color: typeof s.color === 'string' && /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : base.style.color,
-    },
+    style: cleanStyle(raw.style, base.style),
+    chat: cleanChat(raw.chat),
   };
 }
 

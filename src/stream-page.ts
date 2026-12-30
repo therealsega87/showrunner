@@ -1,3 +1,4 @@
+import { followRehearsal } from './rehearsal.js';
 import { type Piece } from './model.js';
 import { patchData, renderPiece, showLastMessages } from './render.js';
 import { onStoreChange, readAvatars, readLayout } from './store.js';
@@ -32,7 +33,7 @@ export function startStreamPage(): void {
     running = true;
     const { data, pieces } = readLayout();
     const avatars = readAvatars();
-    const setup = (piece: Piece): string => JSON.stringify([piece, piece.block.fields.includes('avatar') ? avatars[piece.actorId ?? ''] : '']);
+    const setup = (piece: Piece): string => JSON.stringify([piece, (piece.block.fields.includes('avatar') || piece.block.items.some((i) => i.field === 'avatar')) ? avatars[piece.actorId ?? ''] : '']);
     const all = everything;
     const touched = new Set(dirty);
     const refreshed = data.refresh !== refresh;
@@ -58,7 +59,7 @@ export function startStreamPage(): void {
         const same = drawn.get(piece.key) === setup(piece);
         drawn.set(piece.key, setup(piece));
         const old = find(piece.key);
-        if (old && same && piece.block.kind === 'data' && patchData(old, next)) continue;
+        if (old && same && piece.actorId && patchData(old, next)) continue;
         if (old) old.replaceWith(next);
         else host.append(next);
         if (piece.block.kind === 'chat') showLastMessages(next);
@@ -90,6 +91,7 @@ export function startStreamPage(): void {
     Hooks.on(`${action}Combat`, () => mark('turns'));
     Hooks.on(`${action}Combatant`, () => mark('turns'));
   }
+  followRehearsal(() => { for (const { actorId } of readLayout().pieces) mark(actorId ?? undefined); });
   onStoreChange(() => { everything = true; schedule(); });
   schedule();
 }

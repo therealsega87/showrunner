@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { cropOf, type Rect } from '../src/model.js';
 import { answer, socketUrl } from '../src/obs/client.js';
 import { sha256 } from '../src/obs/sha256.js';
-import { isGameUrl, isOverlayUrl, matchingScene, pieceAt, reloadPages, sameServer, shownBy, syncObs, type Plan } from '../src/obs/sync.js';
+import { isGameUrl, isOverlayUrl, markCss, matchingScene, pieceAt, reloadPages, sameServer, shownBy, syncObs, type Plan } from '../src/obs/sync.js';
 
 it('computes the same digest as Node, for any length', () => {
   for (const text of ['', 'abc', 'è una prova', ...[55, 56, 63, 64, 65, 200].map((n) => 'x'.repeat(n))]) {
@@ -150,4 +150,16 @@ describe('sending to OBS', () => {
 it('finds the piece under a crop', () => {
   expect(pieceAt(rect(110, 10, 50, 50), { a: rect(0, 0), b: rect(100, 0) })).toBe('b');
   expect(pieceAt(rect(700, 700), { a: rect(0, 0) })).toBeNull();
+});
+
+it('tells every source which page it is for, and keeps the CSS written by the user', async () => {
+  const obs = fakeObs({ Main: [cropped(rect(0, 0))] }, { Pezzi: { url: 'http://f/stream?showrunner', width: 1920, height: 1080, css: 'body { color: red; }' }, Map: { url: 'http://f/game' }, Theirs: { url: 'http://other/game' }, Web: { url: 'http://f/news' } });
+  await syncObs(obs.request, plan({ a: rect(0, 0) }));
+  expect(obs.inputs.Pezzi.css).toBe('body { color: red; }\n:root { --showrunner-page: overlays; }');
+  expect(obs.inputs.Map.css).toMatch(/background-color.*\n:root \{ --showrunner-page: game; \}$/);
+  expect([obs.inputs.Theirs.css, obs.inputs.Web.css]).toEqual([undefined, undefined]);
+  expect(markCss(markCss('x', 'game'), 'overlays')).toBe('x\n:root { --showrunner-page: overlays; }');
+  obs.calls.length = 0;
+  await syncObs(obs.request, plan({ a: rect(0, 0) }));
+  expect(obs.calls).not.toContain('SetInputSettings');
 });

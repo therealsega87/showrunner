@@ -1,4 +1,4 @@
-import { bar, commonFields, field, number, readCommon, type SystemAdapter, type Value } from './adapter.js';
+import { bar, commonFields, field, number, pretend, readCommon, type SystemAdapter, type Value } from './adapter.js';
 
 /** Any system: identity, conditions, and whatever the character's token bars point to. */
 export const generic: SystemAdapter = {
@@ -13,6 +13,7 @@ export const generic: SystemAdapter = {
     const data = path ? foundry.utils.getProperty(actor.system, path) : null;
     if (typeof data === 'number') return match[2] ? number(data) : null;
     if (!data) return null;
-    return match[2] ? { text: `${data.value ?? 0}/${data.max ?? 0}` } : bar(data.value, data.max);
+    const { value } = pretend(data.value, data.max);
+    return match[2] ? { text: `${value ?? 0}/${data.max ?? 0}` } : bar(value, data.max);
   },
 };

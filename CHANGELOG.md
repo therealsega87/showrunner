@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0
+
+- **Character Card:** a new overlay where you place every element freely, one on top of the other if you like, with a grid, guides, layers, undo and fixed texts and boxes. It is one crop for each character in OBS, instead of one for each stat.
+- One character can have its own layout, or hide an element, while the others keep the common one.
+- **Turn into a Card** changes an overlay you already have, without touching its crops.
+- **HP bar styles:** solid, glossy, segments, vertical and ring, with your colors and the numbers inside. Lost hit points stay visible for a moment.
+- **Temporary hit points** on the bar, in another color (D&D 5e).
+- **Chat style:** every part of Foundry's own messages can change: box, border, name, title, text, roll, result and die. Three styles to start from, and sample messages in the preview.
+- **Borders, fill, round corners and text shadow** for texts, stats, turns and pictures.
+- **Try the Bars** shows a hit, a cure and temporary points on stream, without touching the sheets.
+- **OBS sources go back to their own page.** After a restart, the overlay source could stay on the game map. Press Send to OBS once to set it up.
+- A notice says how many overlays changed since the last Send to OBS.
+- A list of the panels other modules leave on the observer's page, to hide with a tick.
+- A notice names the tokens not linked to their character.
+- Fixed: the light and dark chat backgrounds did not change when another module restyled the chat.
+- Fixed: a mistake in Also Hide showed everything again.
+
 ## 0.3.1
 
 - Tokens passing under a pointer left on the observer's page no longer show their name, bars and path on stream.

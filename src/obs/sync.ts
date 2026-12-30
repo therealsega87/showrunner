@@ -29,12 +29,33 @@ const parse = (url: unknown): URL | null => { try { return new URL(String(url));
 export const isOverlayUrl = (url: unknown): boolean => { const u = parse(url); return !!u && u.pathname.endsWith('/stream') && u.searchParams.has('showrunner'); };
 export const isGameUrl = (url: unknown): boolean => !!parse(url)?.pathname.endsWith('/game');
 
+/** What OBS puts in every page of a browser source, unless the user changes it. */
+const OBS_CSS = 'body { background-color: rgba(0, 0, 0, 0); margin: 0px auto; overflow: hidden; }';
+/**
+ * Writes in the source which page it is for. OBS adds this style to every page the source opens, also after a login that
+ * took it to the wrong one: there Showrunner reads it and goes back.
+ */
+export const markCss = (css: unknown, page: 'overlays' | 'game'): string =>
+  `${(typeof css === 'string' ? css : OBS_CSS).replace(/\s*:root \{ --showrunner-page: \w+; \}/g, '')}\n:root { --showrunner-page: ${page}; }`;
+
+async function markPages(request: Request, inputs: Input[], server?: string): Promise<void> {
+  for (const { name, settings } of inputs) {
+    const page = isOverlayUrl(settings.url) ? 'overlays' : isGameUrl(settings.url) ? 'game' : null;
+    if (!page || (server && !sameHost(settings.url, server))) continue;
+    const css = markCss(settings.css, page);
+    if (css !== settings.css) await request('SetInputSettings', { inputName: name, inputSettings: { css } });
+  }
+}
+
 const LOCAL = /^(localhost|127\.|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
 /** The same computer answers to several addresses, so two local ones with the same port count as one. */
 export function sameServer(a: unknown, b: unknown): boolean {
   const [x, y] = [parse(a), parse(b)];
-  if (!x || !y) return false;
-  return x.pathname === y.pathname && (x.host === y.host || (x.port === y.port && LOCAL.test(x.host) && LOCAL.test(y.host)));
+  return !!x && !!y && x.pathname === y.pathname && sameHost(a, b);
+}
+function sameHost(a: unknown, b: unknown): boolean {
+  const [x, y] = [parse(a), parse(b)];
+  return !!x && !!y && (x.host === y.host || (x.port === y.port && LOCAL.test(x.host) && LOCAL.test(y.host)));
 }
 
 /** The part of the page a crop shows, or null when nothing is cropped. */
@@ -129,7 +150,7 @@ export async function syncObs(request: Request, plan: Plan, kind = KIND): Promis
       const [known] = games;
       const { sceneItemId } = known
         ? await request('CreateSceneItem', { sceneName: scene, sourceName: known })
-        : await request('CreateInput', { sceneName: scene, inputName: await freeName(NAMES.game), inputKind: kind, inputSettings: { url: plan.gameUrl, ...size } });
+        : await request('CreateInput', { sceneName: scene, inputName: await freeName(NAMES.game), inputKind: kind, inputSettings: { url: plan.gameUrl, css: markCss(null, 'game'), ...size } });
       await request('SetSceneItemIndex', { sceneName: scene, sceneItemId, sceneItemIndex: 0 });
       result.game = true;
     }
@@ -170,7 +191,7 @@ export async function syncObs(request: Request, plan: Plan, kind = KIND): Promis
     if (id === undefined && source) id = (await request('CreateSceneItem', { sceneName: scene, sourceName: source })).sceneItemId;
     if (id === undefined) {
       source = await freeName(NAMES.overlays);
-      id = (await request('CreateInput', { sceneName: scene, inputName: source, inputKind: kind, inputSettings: { url: plan.overlayUrl, ...size } })).sceneItemId;
+      id = (await request('CreateInput', { sceneName: scene, inputName: source, inputKind: kind, inputSettings: { url: plan.overlayUrl, css: markCss(null, 'overlays'), ...size } })).sceneItemId;
     }
     await request('SetSceneItemTransform', {
       sceneName: scene, sceneItemId: id,
@@ -178,12 +199,14 @@ export async function syncObs(request: Request, plan: Plan, kind = KIND): Promis
     });
     result.created++;
   }
+  await markPages(request, inputs, plan.overlayUrl);
   return result;
 }
 
 /** Opens our pages again from their own address: after a login OBS may be left on another page. */
 export async function reloadPages(request: Request, stamp: number, kind = KIND): Promise<number> {
   const ours = (await browserInputs(request, kind)).filter((i) => isOverlayUrl(i.settings.url) || isGameUrl(i.settings.url));
+  await markPages(request, ours);
   for (const { name, settings } of ours) {
     const url = new URL(settings.url);
     url.searchParams.set('reload', String(stamp));

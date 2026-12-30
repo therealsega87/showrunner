@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addBlock, arrange, cleanFolder, cleanImages, cleanPage, createBlock, cropList, cropOf, emptyPage, freePlaces, matchAvatars, overlaps, PAGE, unusedPlaces, type Block, type PageData } from '../src/model.js';
+import { addBlock, arrange, cleanBlock, cleanFolder, cleanImages, cleanPage, createBlock, createStyle, cropList, cropOf, emptyPage, freePlaces, itemsFor, matchAvatars, overlaps, PAGE, snap, unsent, unusedPlaces, type Block, type PageData } from '../src/model.js';
 import { isPublic } from '../src/secrets.js';
 
 const data = (id: string, actors: string[], width = 240, height = 200): Block => ({ ...createBlock('data', id, id), actors, width, height });
@@ -136,4 +136,60 @@ it('gives back the places of removed pieces only when asked', () => {
 it('keeps shared images inside the page', () => {
   expect(cleanImages(null)).toMatchObject({ on: true, x: 460, y: 140, width: 1000, height: 800, seconds: 0, withWindow: true });
   expect(cleanImages({ x: 5000, y: -4, width: '600', height: 9999 })).toMatchObject({ x: 1320, y: 0, width: 600, height: 1080 });
+});
+
+describe('cards', () => {
+  const style = createStyle();
+  const card = (): Block => ({ ...createBlock('card', 'c', 'Card'), actors: ['a', 'b'], items: [
+    { id: 'i', field: 'avatar', text: '', x: 0, y: 0, width: 100, height: 100, style }, { id: 'j', field: 'name', text: '', x: 10, y: 10, width: 80, height: 20, style },
+  ] });
+
+  it('gives one piece to each character, in the usual places', () => {
+    const { pieces } = arrange({ ...emptyPage(), blocks: [card()] });
+    expect(pieces.map((p) => p.key)).toEqual(['c:a', 'c:b']);
+    expect(overlaps(pieces[0], pieces[1])).toBe(false);
+  });
+
+  it('lets one character differ and leaves the others alone', () => {
+    const block = { ...card(), exceptions: { b: { j: { x: 5, y: 200, width: 60, height: 20, hidden: false }, i: { x: 0, y: 0, width: 1, height: 1, hidden: true } } } };
+    expect(itemsFor(block, 'a')).toEqual(block.items);
+    expect(itemsFor(block, 'b')).toMatchObject([{ id: 'j', x: 5, y: 200, width: 60 }]);
+  });
+
+  it('turning a grid into a card keeps its place, so the crops in OBS stay right', () => {
+    const grid = { ...card(), kind: 'data' as const, items: [] };
+    const before = arrange({ ...emptyPage(), blocks: [grid] });
+    const after = arrange({ ...before.data, blocks: [{ ...before.data.blocks[0], ...card() }] });
+    expect(after.data.places).toEqual(before.data.places);
+    expect([...after.moved, ...after.resized]).toEqual([]);
+  });
+
+  it('survives damage', () => {
+    const cleaned = cleanBlock({ ...card(), items: [{ id: 'x' }, 5, { ...card().items[0], x: 5000, style: { size: 'no', bar: 'cube', fill: 'red' } }], exceptions: { a: { gone: {} }, b: 3 } })!;
+    expect(cleaned.items).toHaveLength(1);
+    expect(cleaned.items[0]).toMatchObject({ x: 236, style: { size: 32, bar: 'solid', fill: '#15131a' } });
+    expect(cleaned.exceptions).toEqual({});
+  });
+
+  it('snaps to the grid, to the others and to the center, and moves only the side being pulled', () => {
+    const size = { width: 200, height: 200 };
+    expect(snap({ x: 13, y: 48, width: 40, height: 20 }, [], size, 10, 0).rect).toEqual({ x: 10, y: 50, width: 40, height: 20 });
+    expect(snap({ x: 78, y: 40, width: 40, height: 20 }, [], size, 10, 5)).toMatchObject({ rect: { x: 80 }, guides: [{ axis: 'x', at: 100 }] });
+    expect(snap({ x: 13, y: 40, width: 41, height: 20 }, [{ x: 0, y: 0, width: 57, height: 5 }], size, 10, 5, 'e').rect).toEqual({ x: 13, y: 40, width: 44, height: 20 });
+    expect(snap({ x: 13, y: 40, width: 41, height: 20 }, [], size, 10, 0, 'w').rect).toEqual({ x: 10, y: 40, width: 44, height: 20 });
+  });
+});
+
+it('keeps overlays made before 0.5.0 as they were', () => {
+  const old = { id: 'o', name: 'Old', kind: 'data', fields: ['hpBar'], actors: ['a'], width: 300, height: 60, style: { columns: 1, labels: 'none', box: 'dark', align: 'left', font: 'Signika', size: 32, color: '#ffffff' } };
+  expect(cleanBlock(old)).toMatchObject({ kind: 'data', items: [], exceptions: {}, chat: { custom: false }, style: { box: 'dark', radius: 4, border: 0, bar: 'solid' } });
+  expect(cleanBlock({ ...old, style: { ...old.style, box: 'dark', radius: 0 } })!.style.radius).toBe(0);
+  expect(cleanBlock(cleanBlock(old))).toEqual(cleanBlock(old));
+});
+
+it('counts only what OBS has to be told', () => {
+  const { pieces, data } = arrange({ ...emptyPage(), blocks: [{ ...createBlock('data', 'd', ''), actors: ['a', 'b'] }] });
+  expect(unsent(pieces, data.places)).toBe(0);
+  expect(unsent(pieces.map((p) => ({ ...p, block: { ...p.block, style: { ...p.block.style, color: '#000000' } } })), data.places)).toBe(0);
+  expect(unsent([{ ...pieces[0], width: 5 }], data.places)).toBe(2);
 });

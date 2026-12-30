@@ -1,4 +1,4 @@
-import { isObserver, onStoreChange, readHiding } from './store.js';
+import { isObserver, onStoreChange, readHiddenPanels, readHiding } from './store.js';
 
 /**
  * Hides Foundry's interface on /game for the observer, the user OBS logs in with. It follows the user and not the address,
@@ -13,12 +13,15 @@ export function startGameView(): void {
     on = wanted && isObserver();
     document.body.classList.toggle('sr-clean-game', on);
     extra.textContent = '';
-    if (!on || !hide) return;
-    try {
-      document.querySelector(hide);
-      extra.sheet?.insertRule(`:is(${hide}) { display: none !important; }`);
-    } catch {
-      console.warn(`Showrunner | "${hide}" is not a valid CSS selector`);
+    if (!on) return;
+    // One rule each: a mistake in one must not show the others. People separate them with semicolons too.
+    for (const selector of [...readHiddenPanels(), hide.replace(/;/g, ',')].filter(Boolean)) {
+      try {
+        document.querySelector(selector);
+        extra.sheet?.insertRule(`:is(${selector}) { display: none !important; }`);
+      } catch {
+        console.warn(`Showrunner | "${selector}" is not a valid CSS selector`);
+      }
     }
   };
   // The names and pointers of the other users are drawn on the map itself.

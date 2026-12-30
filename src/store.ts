@@ -16,6 +16,8 @@ export function registerStore(): void {
   register('hideInterface', { ...shown('HideInterface'), type: Boolean, default: false });
   register('alsoHide', { ...shown('AlsoHide'), type: String, default: '' });
 
+  register('hiddenPanels', { type: Object, default: {} });
+  register('rehearsal', { type: Object, default: {} });
   register('page', { type: Object, default: emptyPage() });
   register('camera', { type: Object, default: cleanCamera(null) });
   register('avatarFolder', { type: String, default: DEFAULT_FOLDER });
@@ -49,6 +51,18 @@ export const readCamera = (): Camera => cleanCamera(get('camera'));
 export const readAvatarFolder = (): string => cleanFolder(get('avatarFolder')) || DEFAULT_FOLDER;
 export const readAvatars = (): Record<string, string> => cleanAvatars(get('avatars'));
 export const readHiding = (): { on: boolean; also: string } => ({ on: get('hideInterface') === true, also: String(get('alsoHide') ?? '').trim() });
+/** The panels of other modules ticked by the GM. */
+export function readHiddenPanels(): string[] {
+  const raw = get('hiddenPanels');
+  const list = isObject(raw) ? raw.list : null;
+  return Array.isArray(list) ? list.filter((s): s is string => typeof s === 'string' && !!s) : [];
+}
+export const writeHiddenPanels = (list: string[]): Promise<unknown> => set('hiddenPanels', { list });
+
+/** When the GM last asked to try the bars. */
+export const readRehearsal = (): number => { const raw = get('rehearsal'); return isObject(raw) ? Number(raw.at) || 0 : 0; };
+export const startRehearsal = (): Promise<unknown> => set('rehearsal', { at: Date.now() });
+
 export const observer = (): any => {
   const user = game.users?.get(get('observer'));
   return user && !user.isGM ? user : null;
@@ -61,6 +75,18 @@ export async function writePage(data: PageData): Promise<Layout> {
   const layout = arrange(cleanPage(data));
   await set('page', layout.data);
   return layout;
+}
+
+let queue: Promise<unknown> = Promise.resolve();
+/** One change at a time, each on the latest data: two quick edits, or two windows, must not undo each other. */
+export function changePage(fn: (data: PageData) => void): Promise<Layout> {
+  const next = queue.then(() => {
+    const data = foundry.utils.deepClone(readLayout().data) as PageData;
+    fn(data);
+    return writePage(data);
+  });
+  queue = next.catch(() => undefined);
+  return next;
 }
 
 export interface ObsSettings { address: string; password: string; map: boolean }

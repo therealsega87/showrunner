@@ -1,4 +1,4 @@
-import { bar, commonFields, field, number, readCommon, signed, word, type Field, type SystemAdapter, type Value } from './adapter.js';
+import { bar, commonFields, field, number, pretend, readCommon, signed, word, type Field, type SystemAdapter, type Value } from './adapter.js';
 
 const abilities = (): [string, any][] => Object.entries(CONFIG.DND5E?.abilities ?? {});
 const abbreviation = (key: string, config: any): string => String(config?.abbreviation ?? key).toUpperCase();
@@ -40,18 +40,18 @@ export const dnd5e: SystemAdapter = {
   read(actor, id): Value | null {
     const system = actor.system ?? {};
     const attributes = system.attributes ?? {};
-    const hp = attributes.hp ?? {};
-    const max = hp.effectiveMax ?? hp.max;
+    const max = attributes.hp?.effectiveMax ?? attributes.hp?.max;
+    const hp = pretend(attributes.hp?.value, max, attributes.hp?.temp);
     const [type, key] = id.split('.');
     switch (type) {
       case 'classes': return word(Object.values(actor.classes ?? {}).map((c: any) => `${c.name} ${c.system?.levels ?? ''}`.trim()).join(' / '));
       case 'level': return system.details?.level ? number(system.details.level) : null;
       case 'species': return word(system.details?.race?.name ?? system.details?.race);
-      case 'hpBar': return bar(hp.value, max);
+      case 'hpBar': return bar(hp.value, max, hp.temp);
       case 'hp': return number(hp.value);
       case 'hpFull': return typeof hp.value === 'number' ? { text: `${hp.value}/${max ?? 0}` } : null;
       case 'hpMax': return number(max);
-      case 'hpTemp': return number(hp.temp ?? 0);
+      case 'hpTemp': return number(hp.temp);
       case 'deathSaves': return hp.value === 0 && attributes.death ? { text: `${attributes.death.success}/${attributes.death.failure}` } : null;
       case 'ac': return number(attributes.ac?.value);
       case 'spellDc': return attributes.spellcasting ? number(attributes.spell?.dc) : null;

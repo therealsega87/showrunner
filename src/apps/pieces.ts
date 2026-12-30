@@ -1,18 +1,21 @@
 import { avatarFolderFound, party, scanAvatars } from '../avatar.js';
 import { openCamera, openSettings } from './camera.js';
+import { cardFromBlock, characterCard, openCard } from './card.js';
+import { catalogue, chatLook, filterCatalogue, look, PARTIALS, readForm } from './look.js';
 import { openImages } from './images.js';
 import { openObs, pageUrl, sendToObs } from './obs.js';
-import { addBlock, createBlock, cropList, cropOf, freePlaces, KINDS, unusedPlaces, type Block, type BlockKind, type Layout, type PageData, type Piece } from '../model.js';
+import { addBlock, CHAT_LOOKS, createBlock, cropList, cropOf, freePlaces, KINDS, unsent, unusedPlaces, type Block, type BlockKind, type Layout, type PageData, type Piece } from '../model.js';
 import { renderPiece, showLastMessages } from '../render.js';
-import { MODULE_ID, onStoreChange, observer, readAvatarFolder, readAvatars, readHiding, readLayout, writeAvatarFolder, writeAvatars, writePage } from '../store.js';
+import { seenPanels } from '../panels.js';
+import { followRehearsal } from '../rehearsal.js';
+import { changePage, MODULE_ID, onStoreChange, observer, readAvatarFolder, readAvatars, readHiddenPanels, readHiding, readLayout, readSent, startRehearsal, writeAvatarFolder, writeAvatars, writeHiddenPanels } from '../store.js';
 import { PATH_PREFIX, t } from '../systems/adapter.js';
 import { adapter } from '../systems/index.js';
 import { openWindow } from './single.js';
 
 const ID = 'showrunner-pieces';
 
-const ICONS: Record<BlockKind, string> = { data: 'fa-user', chat: 'fa-comments', turns: 'fa-list-ol', text: 'fa-font' };
-const FONTS = ['Signika', 'Modesto Condensed', 'Amiri', 'Bruno Ace'];
+const ICONS: Record<BlockKind, string> = { data: 'fa-user', card: 'fa-id-card', chat: 'fa-comments', turns: 'fa-list-ol', text: 'fa-font' };
 
 /** One click for the usual pieces. Shown only when the game system has the field. */
 const PRESETS = [
@@ -60,13 +63,24 @@ function define(): any {
         camera: () => openCamera(),
         images: () => openImages(),
         settings: () => openSettings(),
+        addCard(this: any) { return this.addCard(); },
+        editCard(this: any) { return openCard(this.selected); },
+        makeCard(this: any) { return this.makeCard(); },
+        tryBars: () => startRehearsal(),
+        zoom(this: any) { this.close = !this.close; return this.render(); },
+        chatLook(this: any, _e: Event, el: HTMLElement) { return this.edit((b: Block) => { b.chat = { ...CHAT_LOOKS[el.dataset.look!] }; }); },
       },
     };
 
-    static PARTS = { main: { template: `modules/${MODULE_ID}/templates/pieces.hbs`, scrollable: ['.sr-left', '.sr-right'] } };
+    static PARTS = { main: { template: `modules/${MODULE_ID}/templates/pieces.hbs`, templates: PARTIALS, scrollable: ['.sr-left', '.sr-right'] } };
 
     selected: string | null = null;
     search = '';
+    /** Shows made-up messages in the preview, to choose the look of the chat. */
+    sample = false;
+    /** The preview shows the chosen overlay alone, as large as it can. */
+    close = false;
+    opened: string[] = [];
     layout: Layout = readLayout();
     #unsubscribe: (() => void) | null = null;
     #resize: ResizeObserver | null = null;
@@ -79,21 +93,8 @@ function define(): any {
 
     get block(): Block | undefined { return this.layout.data.blocks.find((b: Block) => b.id === this.selected); }
 
-    #queue: Promise<unknown> = Promise.resolve();
-
-    /** One change at a time, each on the latest data: two quick edits must not undo each other. */
-    change(fn: (data: PageData) => void): Promise<void> {
-      const next = this.#queue.then(async () => {
-        const data = foundry.utils.deepClone(readLayout().data) as PageData;
-        fn(data);
-        await this.save(data);
-      });
-      this.#queue = next.catch(() => undefined);
-      return next;
-    }
-
-    async save(data: PageData): Promise<void> {
-      const layout = await writePage(data);
+    async change(fn: (data: PageData) => void): Promise<void> {
+      const layout = await changePage(fn);
       const names = (keys: string[]): string => layout.pieces.filter((p) => keys.includes(p.key)).map((p) => pieceName(p.block, p.actorId)).join(', ');
       if (layout.moved.length) ui.notifications.warn(game.i18n.format('SHOWRUNNER.Pieces.Moved', { names: names(layout.moved) }));
       if (layout.resized.length) ui.notifications.info(game.i18n.format('SHOWRUNNER.Pieces.Resized', { names: names(layout.resized) }));
@@ -130,6 +131,20 @@ function define(): any {
       await this.add('data', { name: t(`Preset.${id}`), fields: [...fields], actors: party().map((a) => a.id), width, height });
     }
 
+    async addCard(): Promise<void> {
+      await this.add('card', { name: t('Preset.card'), actors: party().map((a) => a.id), ...characterCard() });
+    }
+
+    /** Same place and size, so the crops in OBS stay right. */
+    async makeCard(): Promise<void> {
+      const { block } = this;
+      if (block?.kind !== 'data' || !await this.confirm('MakeCard', block.name)) return;
+      const drawn = this.element.querySelector('.sr-preview-page .sr-selected') as HTMLElement | null;
+      const card = cardFromBlock(block, drawn);
+      await this.edit((b) => Object.assign(b, card));
+      openCard(block.id);
+    }
+
     async removeSelected(): Promise<void> {
       const block = this.block;
       if (!block) return;
@@ -152,10 +167,10 @@ function define(): any {
       const block = this.block;
       const fields = adapter().fields();
       const label = (id: string): string => fields.find((f) => f.id === id)?.label ?? id.slice(PATH_PREFIX.length);
-      const groups = [...new Set(fields.map((f) => f.group))].map((name) => ({
-        name, fields: fields.filter((f) => f.group === name && !block?.fields.includes(f.id)),
-      })).filter((g) => g.fields.length);
-      const choices = (values: readonly string[], prefix: string): object[] => values.map((value) => ({ value, label: prefix ? t(`${prefix}.${value}`) : value }));
+      const sent = readSent();
+      const hidden = readHiddenPanels();
+      const seen = seenPanels();
+      const shownActors = new Set(this.layout.pieces.map((p) => p.actorId));
       const found = readAvatars();
       const people = [...new Set([...party(), ...blocks.flatMap((b: Block) => b.actors).map((id: string) => game.actors.get(id)).filter(Boolean)])] as any[];
       const fileOf = (id: string): string | null => { const file = found[id]?.split('/').pop(); try { return file ? decodeURIComponent(file) : null; } catch { return file ?? null; } };
@@ -164,22 +179,23 @@ function define(): any {
         avatars: people.map((a) => ({ file: fileOf(a.id) ?? `${a.name}_obs`, found: !!found[a.id] })),
         avatarFolder: readAvatarFolder(), noFolder: !avatarFolderFound(),
         observer: observer()?.name, hiding: readHiding().on,
-        kinds: KINDS.map((kind) => ({ kind, icon: ICONS[kind], label: t(`Kind.${kind}`) })),
+        kinds: KINDS.filter((kind) => kind !== 'card').map((kind) => ({ kind, icon: ICONS[kind], label: t(`Kind.${kind}`) })),
         blocks: blocks.map((b: Block) => ({
           id: b.id, name: b.name, icon: ICONS[b.kind], active: b.id === this.selected,
           count: this.layout.pieces.filter((p) => p.block.id === b.id).length,
         })),
         total: this.layout.pieces.length, unused: unusedPlaces(this.layout.data).length,
-        block, isData: block?.kind === 'data', isChat: block?.kind === 'chat', isText: block?.kind === 'text',
+        unsent: sent.scenes.length ? unsent(this.layout.pieces, sent.places) : 0,
+        unlinked: [...new Set(canvas.scene?.tokens.filter((k: any) => !k.actorLink && shownActors.has(k.actorId)).map((k: any) => k.name) ?? [])].join(', '),
+        panels: [...seen, ...hidden.filter((h) => !seen.some((p) => p.selector === h)).map((h) => ({ selector: h, label: h }))].map((p) => ({ ...p, checked: hidden.includes(p.selector) })),
+        block, isData: block?.kind === 'data', isCard: block?.kind === 'card', close: this.close, hasActors: block?.kind === 'data' || block?.kind === 'card', sample: this.sample, isChat: block?.kind === 'chat', isText: block?.kind === 'text',
         actors: game.actors.contents
           .filter((a: any) => a.hasPlayerOwner || a.type === 'character' || block?.actors.includes(a.id))
           .map((a: any) => ({ id: a.id, name: a.name, checked: block?.actors.includes(a.id) })),
         chosen: block?.fields.map((id: string) => ({ id, label: label(id) })),
-        groups, search: this.search,
-        labels: choices(['none', 'before', 'above'], 'Labels'),
-        boxes: choices(['none', 'light', 'dark'], 'Box'),
-        aligns: choices(['left', 'center', 'right'], 'Align'),
-        fonts: choices(FONTS, ''),
+        groups: catalogue(block?.fields), search: this.search,
+        look: block && look(block.style, { box: block.kind !== 'chat' || !block.chat.custom, text: block.kind !== 'chat', grid: block.kind === 'data', bar: block.kind === 'data', image: block.kind === 'data' }),
+        chat: block?.kind === 'chat' && chatLook(block.chat),
         crops: this.layout.pieces.filter((p) => p.block.id === this.selected).map((p) => {
           const c = cropOf(p);
           return { name: pieceName(p.block, p.actorId), ...c, copy: `${c.left} ${c.top} ${c.right} ${c.bottom}` };
@@ -189,9 +205,21 @@ function define(): any {
 
     async _onRender(context: object, options: object): Promise<void> {
       await super._onRender(context, options);
-      this.#unsubscribe ??= onStoreChange(() => void this.render());
+      if (!this.#unsubscribe) {
+        const stops = [onStoreChange(() => { if (this.rendered) void this.render(); }), followRehearsal(() => { if (this.rendered) void this.preview(); })];
+        this.#unsubscribe = () => stops.forEach((stop) => stop());
+      }
       this.watch();
       const root = this.element as HTMLFormElement;
+      // A new drawing must not close the sections the GM opened.
+      root.querySelectorAll<HTMLDetailsElement>('details[data-keep]').forEach((d) => {
+        d.open = this.opened.includes(d.dataset.keep!);
+        d.addEventListener('toggle', () => { this.opened = [...this.opened.filter((k) => k !== d.dataset.keep), ...(d.open ? [d.dataset.keep!] : [])]; });
+      });
+      root.querySelector('[name="sample"]')?.addEventListener('change', (event) => { this.sample = (event.target as HTMLInputElement).checked; void this.preview(); });
+      root.querySelectorAll('[name="panel"]').forEach((input) => input.addEventListener('change', () => {
+        void writeHiddenPanels([...root.querySelectorAll<HTMLInputElement>('[name="panel"]:checked')].map((i) => i.value));
+      }));
       root.querySelectorAll('[data-save]').forEach((input) => input.addEventListener('change', () => void this.saveForm()));
       // The picker reports every key typed: wait until the path is complete.
       root.querySelector('[name="avatarFolder"]')?.addEventListener('change', (event) => {
@@ -200,8 +228,8 @@ function define(): any {
         this.typing = window.setTimeout(() => void this.setFolder(value), 700);
       });
       const search = root.querySelector('[name="search"]') as HTMLInputElement | null;
-      search?.addEventListener('input', () => { this.search = search.value; this.filter(); });
-      this.filter();
+      search?.addEventListener('input', () => { this.search = search.value; filterCatalogue(root, search.value); });
+      filterCatalogue(root, this.search);
       await this.preview();
     }
 
@@ -229,20 +257,6 @@ function define(): any {
       for (const name of ['updateActor', 'createChatMessage', 'deleteChatMessage', 'updateCombat', 'deleteCombat']) this.#hooks.push([name, Hooks.on(name, later)]);
     }
 
-    filter(): void {
-      const query = this.search.trim().toLowerCase();
-      this.element.querySelectorAll('.sr-catalogue details').forEach((group: HTMLDetailsElement) => {
-        let any = false;
-        group.querySelectorAll('button').forEach((button) => {
-          const match = !query || `${group.dataset.name} ${button.textContent}`.toLowerCase().includes(query);
-          button.hidden = !match;
-          any ||= match;
-        });
-        group.hidden = !any;
-        if (query) group.open = true;
-      });
-    }
-
     typing = 0;
 
     async setFolder(folder: string): Promise<void> {
@@ -255,16 +269,11 @@ function define(): any {
     async saveForm(): Promise<void> {
       // Only our column: a chat card in the preview may have fields with the same names.
       const form = this.element.querySelector('.sr-right') as HTMLElement;
-      const read = (name: string): any => {
-        const element = form.querySelector<HTMLInputElement>(`[name="${name}"]`);
-        return element && (element.type === 'checkbox' ? element.checked : element.value);
-      };
       const actors = [...form.querySelectorAll<HTMLInputElement>('[name="actor"]:checked')].map((i) => i.value);
+      const values = readForm(form);
       await this.edit((b) => {
-        const wide = b as any;
-        for (const key of ['name', 'width', 'height', 'live', 'text', 'messages', 'rollsOnly']) wide[key] = read(key) ?? wide[key];
-        for (const key of Object.keys(b.style)) wide.style[key] = read(`style.${key}`) ?? wide.style[key];
-        if (b.kind === 'data') b.actors = actors;
+        for (const [name, value] of Object.entries(values)) foundry.utils.setProperty(b, name, value);
+        if (b.kind === 'data' || b.kind === 'card') b.actors = actors;
       });
     }
 
@@ -273,10 +282,16 @@ function define(): any {
       if (!page) return;
       const box = page.parentElement!;
       this.#resize?.disconnect();
-      this.#resize = new ResizeObserver(() => { page.style.transform = `scale(${box.clientWidth / 1920})`; });
+      this.#resize = new ResizeObserver(() => {
+        const piece = this.close ? this.layout.pieces.find((p) => p.block.id === this.selected) : null;
+        const scale = piece ? Math.min(3, (box.clientWidth - 16) / piece.width, (box.clientHeight - 16) / piece.height) : box.clientWidth / 1920;
+        page.style.transform = piece
+          ? `translate(${(box.clientWidth - piece.width * scale) / 2 - piece.x * scale}px, ${(box.clientHeight - piece.height * scale) / 2 - piece.y * scale}px) scale(${scale})`
+          : `scale(${scale})`;
+      });
       this.#resize.observe(box);
       const drawn = await Promise.all(this.layout.pieces.map(async (piece) => {
-        const element = await renderPiece(piece, this.layout.data.refresh);
+        const element = await renderPiece(piece, this.layout.data.refresh, this.sample);
         element.classList.toggle('sr-selected', piece.block.id === this.selected);
         element.dataset.tooltip = pieceName(piece.block, piece.actorId);
         element.dataset.action = 'select';

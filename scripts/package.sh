@@ -11,6 +11,7 @@ case "$VERSION" in
   *-dev.*)
     sed -i "s/^export const MODULE_ID = 'showrunner';/export const MODULE_ID = 'showrunner-dev';/" src/store.ts
     grep -q "MODULE_ID = 'showrunner-dev'" src/store.ts
+    sed -i 's#modules/showrunner/#modules/showrunner-dev/#g' templates/*.hbs
     jq --arg m "https://github.com/$REPOSITORY/releases/download/dev/module.json" \
       '.id = "showrunner-dev" | .title = "Showrunner DEV" | .manifest = $m' module.json > module.tmp
     mv module.tmp module.json

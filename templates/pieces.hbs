@@ -3,6 +3,7 @@
   <aside class="sr-left">
     <fieldset>
       <legend>{{localize "SHOWRUNNER.Pieces.Add"}}</legend>
+      <button type="button" class="bright" data-action="addCard"><i class="fa-solid fa-id-card"></i> {{localize "SHOWRUNNER.Preset.card"}}</button>
       {{#each presets}}<button type="button" data-action="addPreset" data-preset="{{id}}"><i class="fa-solid {{icon}}"></i> {{label}}</button>{{/each}}
       {{#each kinds}}<button type="button" data-action="add" data-kind="{{kind}}"><i class="fa-solid {{icon}}"></i> {{label}}</button>{{/each}}
     </fieldset>
@@ -24,6 +25,12 @@
     <fieldset>
       <legend>{{localize "SHOWRUNNER.Game.Title"}}</legend>
       <p class="hint">{{#if observer}}{{localize "SHOWRUNNER.Camera.Observer"}} <strong>{{observer}}</strong><br>{{#if hiding}}{{localize "SHOWRUNNER.Game.Hidden"}}{{else}}{{localize "SHOWRUNNER.Game.Shown"}}{{/if}}{{else}}{{localize "SHOWRUNNER.Camera.NoObserver"}}{{/if}}</p>
+      {{#if panels.length}}
+      <details data-keep="panels"><summary>{{localize "SHOWRUNNER.Game.Panels"}}</summary>
+        {{#each panels}}<label class="checkbox" data-tooltip="{{selector}}"><input type="checkbox" name="panel" value="{{selector}}" {{checked checked}}> <span>{{label}}</span></label>{{/each}}
+        <p class="hint">{{localize "SHOWRUNNER.Game.PanelsHint"}}</p>
+      </details>
+      {{/if}}
       <button type="button" data-action="settings"><i class="fa-solid fa-gear"></i> {{localize "SHOWRUNNER.OpenSettings"}}</button>
       <button type="button" data-action="camera"><i class="fa-solid fa-video"></i> {{localize "SHOWRUNNER.Camera.Open"}}</button>
       <button type="button" data-action="images"><i class="fa-solid fa-image"></i> {{localize "SHOWRUNNER.Images.Open"}}</button>
@@ -31,7 +38,9 @@
   </aside>
 
   <section class="sr-middle">
-    <div class="sr-preview"><div class="sr-preview-page"></div>{{#unless total}}<p>{{localize "SHOWRUNNER.Pieces.Empty"}}</p>{{/unless}}</div>
+    {{#if unsent}}<p class="sr-notice"><strong>{{localize "SHOWRUNNER.Obs.Unsent" count=unsent}}</strong> {{localize "SHOWRUNNER.Obs.UnsentHint"}}</p>{{/if}}
+    {{#if unlinked}}<p class="sr-notice">{{localize "SHOWRUNNER.Pieces.Unlinked" names=unlinked}}</p>{{/if}}
+    <div class="sr-preview"><div class="sr-preview-page"></div>{{#unless total}}<p>{{localize "SHOWRUNNER.Pieces.Empty"}}</p>{{else}}<button type="button" class="sr-zoom icon fa-solid {{#if close}}fa-magnifying-glass-minus{{else}}fa-magnifying-glass-plus{{/if}}" data-action="zoom" data-tooltip aria-label="{{#if close}}{{localize "SHOWRUNNER.Pieces.WholePage"}}{{else}}{{localize "SHOWRUNNER.Pieces.CloseUp"}}{{/if}}"></button>{{/unless}}</div>
     <p class="hint">{{localize "SHOWRUNNER.Pieces.PageHint"}}</p>
     {{#if crops.length}}
     <table class="sr-crops">
@@ -41,7 +50,8 @@
     {{/if}}
     {{#if total}}
     <div class="sr-crop-copy">
-      <button type="button" class="bright" data-action="sendObs"><i class="fa-solid fa-paper-plane"></i> {{localize "SHOWRUNNER.Obs.Send"}}</button>
+      <button type="button" class="bright" data-action="sendObs"><i class="fa-solid fa-paper-plane"></i> {{localize "SHOWRUNNER.Obs.Send"}}{{#if unsent}} <span class="sr-count">{{unsent}}</span>{{/if}}</button>
+      <button type="button" data-action="tryBars"><i class="fa-solid fa-heart-pulse"></i> {{localize "SHOWRUNNER.Pieces.TryBars"}}</button>
       <button type="button" data-action="openObs"><i class="fa-solid fa-plug"></i> {{localize "SHOWRUNNER.Obs.Title"}}</button>
     </div>
     <p class="hint">{{localize "SHOWRUNNER.Obs.Hint"}}</p>
@@ -62,11 +72,15 @@
       <label class="checkbox"><input type="checkbox" name="live" {{checked block.live}} data-save> <span>{{localize "SHOWRUNNER.Block.Live"}}<small>{{localize "SHOWRUNNER.Block.LiveHint"}}</small></span></label>
     </fieldset>
 
-    {{#if isData}}
+    {{#if isCard}}<button type="button" class="bright" data-action="editCard"><i class="fa-solid fa-object-group"></i> {{localize "SHOWRUNNER.Card.Edit"}}</button>{{/if}}
+    {{#if isData}}<button type="button" data-action="makeCard"><i class="fa-solid fa-id-card"></i> {{localize "SHOWRUNNER.Pieces.MakeCard"}}</button>{{/if}}
+    {{#if hasActors}}
     <fieldset>
       <legend>{{localize "SHOWRUNNER.Block.Actors"}}</legend>
       {{#each actors}}<label class="checkbox"><input type="checkbox" name="actor" value="{{id}}" {{checked checked}} data-save> <span>{{name}}</span></label>{{else}}<p class="hint">{{localize "SHOWRUNNER.Block.NoActors"}}</p>{{/each}}
     </fieldset>
+    {{/if}}
+    {{#if isData}}
     <fieldset>
       <legend>{{localize "SHOWRUNNER.Block.Fields"}}</legend>
       {{#each chosen}}
@@ -90,26 +104,14 @@
       <legend>{{localize "SHOWRUNNER.Block.Messages"}}</legend>
       <div class="form-group"><label>{{localize "SHOWRUNNER.Block.HowMany"}}</label><div class="form-fields"><input type="number" name="messages" value="{{block.messages}}" min="1" max="30" data-save></div></div>
       <label class="checkbox"><input type="checkbox" name="rollsOnly" {{checked block.rollsOnly}} data-save> <span>{{localize "SHOWRUNNER.Block.RollsOnly"}}</span></label>
-      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Box"}}</label><div class="form-fields"><select name="style.box" data-save>{{selectOptions boxes selected=block.style.box valueAttr="value" labelAttr="label"}}</select></div></div>
+      <label class="checkbox"><input type="checkbox" name="sample" {{checked sample}}> <span>{{localize "SHOWRUNNER.Chat.Sample"}}<small>{{localize "SHOWRUNNER.Chat.SampleHint"}}</small></span></label>
       <p class="hint">{{localize "SHOWRUNNER.Block.Secrets"}}</p>
     </fieldset>
     {{/if}}
     {{#if isText}}<fieldset><legend>{{localize "SHOWRUNNER.Block.Text"}}</legend><input type="text" name="text" value="{{block.text}}" data-save></fieldset>{{/if}}
 
-    {{#unless isChat}}
-    <fieldset>
-      <legend>{{localize "SHOWRUNNER.Block.Look"}}</legend>
-      {{#if isData}}
-      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Columns"}}</label><div class="form-fields"><input type="number" name="style.columns" value="{{block.style.columns}}" min="1" max="12" data-save></div></div>
-      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Labels"}}</label><div class="form-fields"><select name="style.labels" data-save>{{selectOptions labels selected=block.style.labels valueAttr="value" labelAttr="label"}}</select></div></div>
-      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Box"}}</label><div class="form-fields"><select name="style.box" data-save>{{selectOptions boxes selected=block.style.box valueAttr="value" labelAttr="label"}}</select></div></div>
-      {{/if}}
-      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Align"}}</label><div class="form-fields"><select name="style.align" data-save>{{selectOptions aligns selected=block.style.align valueAttr="value" labelAttr="label"}}</select></div></div>
-      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Font"}}</label><div class="form-fields"><select name="style.font" data-save>{{selectOptions fonts selected=block.style.font valueAttr="value" labelAttr="label"}}</select></div></div>
-      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.FontSize"}}</label><div class="form-fields"><input type="number" name="style.size" value="{{block.style.size}}" min="8" max="400" data-save></div></div>
-      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Color"}}</label><div class="form-fields"><color-picker name="style.color" value="{{block.style.color}}" data-save></color-picker></div></div>
-    </fieldset>
-    {{/unless}}
+    {{#if isChat}}{{> "modules/showrunner/templates/chat.hbs" chat=chat}}{{/if}}
+    {{#unless isCard}}<fieldset class="sr-look"><legend>{{localize "SHOWRUNNER.Block.Look"}}</legend>{{> "modules/showrunner/templates/look.hbs" look}}</fieldset>{{/unless}}
     <button type="button" data-action="remove"><i class="fa-solid fa-trash"></i> {{localize "SHOWRUNNER.Pieces.Delete"}}</button>
     {{else}}<p class="hint">{{localize "SHOWRUNNER.Pieces.Start"}}</p>{{/if}}
   </aside>

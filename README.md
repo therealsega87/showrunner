@@ -34,10 +34,24 @@ Choose what your audience sees in Foundry VTT, press one button, and find every 
 The page starts empty. You add only what you want on screen.
 
 - **One click for the whole party.** Avatar, HP Bar and Armor Class make a piece for every player's character.
-- **Or build a card.** Put portrait, name, hit points, abilities, spell slots and conditions together, in the order you like.
+- **Or a grid of stats:** name, hit points, abilities, spell slots and conditions together, in the order you like.
 - **Chat, turn order and text** are overlays too. Whispers and secret rolls never reach the stream.
 - **Your own portraits.** Choose a folder: Showrunner finds `akra_obs.webp` for Akra, whatever the image type, the case or the accents.
 - **Nothing jumps around.** Adding or removing an overlay never moves the others, so the crops you made in OBS stay right.
+
+## 🎴 Cards you design
+
+<p align="center">
+  <img alt="The Card Editor: a portrait with a gold border, the name on top, a round badge with the Armor Class and a glossy hit point bar with the numbers. The list of elements is on the left, their style on the right" src="media/card-editor.webp" width="100%">
+</p>
+
+A **Character Card** is one overlay for each character, designed once for the whole party.
+
+- **Place everything freely**, one element on top of the other if you like, with a grid, guides, layers and undo.
+- **Someone needs a different layout?** Turn on **Only for** and move or hide elements for that character alone.
+- **Five styles of hit point bar**, with your colors, the numbers inside and temporary hit points on top. **Try the Bars** shows a hit and a cure on stream without touching the sheets.
+- **Restyle the chat** too. Every part of Foundry's own messages can change: box, borders, fonts, colors, results and dice.
+- **Already have an overlay?** **Turn into a Card** keeps its crops in OBS.
 
 ## 📡 One button to OBS
 
@@ -45,6 +59,7 @@ The page starts empty. You add only what you want on screen.
 
 - **Arrange the pieces in OBS as you like.** When you send again, only the crop changes: position, size and effects stay as you left them.
 - **It recognizes the crops you already made**, and adds only the missing ones.
+- **It tells you when OBS is behind**, after you move, resize, add or remove an overlay.
 - **Nothing is ever deleted**, and only the scenes you sent to are touched.
 
 ## 🎥 A camera that follows the game
@@ -108,7 +123,7 @@ After every update, everyone at the table reloads with **Ctrl+F5**, and you pres
 
 1. **Make a user for OBS.** Create a player, for example "OBS", and give it **Observer** permission on the characters. Don't use a GM.
 2. **Tell Showrunner.** In the module settings choose it as **Observer User** and check **Hide Foundry Interface**.
-3. **Add the overlays.** Click the clapperboard in the token controls, then **Avatar**, **HP Bar**, **Armor Class** or **Chat Log**.
+3. **Add the overlays.** Click the clapperboard in the token controls, then **Character Card** and **Chat Log**.
 4. **Connect OBS**, the first time only. In OBS open **Tools > WebSocket Server Settings**, enable the server and copy the password. In Showrunner click **Send to OBS**, paste it, connect and choose the scene.
 5. **Log in from OBS.** Right-click a Foundry source, choose **Interact** and join as the OBS user. Then press **Reload Foundry Pages in OBS**.
 6. **Start the camera** from the menu of a token, or with the video button in the token controls.
@@ -125,11 +140,11 @@ No other module is needed.
 
 **Good to know**
 
-- Open Foundry from `localhost` on the computer where OBS runs. From other addresses the browser may block the connection to OBS.
+- Press **Send to OBS** on the computer where OBS runs. If Foundry is online, it needs an `https` address, and the browser asks for permission to reach OBS.
 - All the crops have the same name in the OBS list, because they are copies of one source. OBS doesn't allow different names.
 - The chat overlay shows a roll at once, even while 3D dice are still rolling on the map.
-- If another module leaves something on the clean map, write its CSS selector in **Also Hide**.
-- After a restart of Foundry, log in again from OBS.
+- If another module leaves something on the clean map, tick it in **Panels of Other Modules**. What is not in the list can be hidden with its CSS selector in **Also Hide**.
+- After a restart of Foundry, log in again from OBS. Each source then goes back to its own page.
 
 ## 🐛 Bugs and ideas
 

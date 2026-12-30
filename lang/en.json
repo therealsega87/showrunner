@@ -7,12 +7,14 @@
       "data": "Character Stats",
       "chat": "Chat Log",
       "turns": "Turn Order",
-      "text": "Custom Text"
+      "text": "Custom Text",
+      "card": "Character Card"
     },
     "Preset": {
       "avatar": "Avatar",
       "hpBar": "HP Bar",
-      "ac": "Armor Class"
+      "ac": "Armor Class",
+      "card": "Character Card"
     },
     "Pieces": {
       "Title": "Showrunner",
@@ -33,13 +35,21 @@
       "CopyLink": "Copy Overlay URL",
       "Refresh": "Refresh Overlays",
       "Free": "Free Unused Space",
-      "FreeText": "Give back the space kept for removed overlays? Do it after deleting their old crops in OBS, or those crops may show something else."
+      "FreeText": "Give back the space kept for removed overlays? Do it after deleting their old crops in OBS, or those crops may show something else.",
+      "TryBars": "Try the Bars",
+      "MakeCard": "Turn into a Card",
+      "MakeCardText": "Turn \"{name}\" into a card? You can then place every element freely. It keeps its place and size, so its crops in OBS stay right.",
+      "Unlinked": "These tokens are not linked to their character, so damage on the token does not reach the overlays: {names}. Turn on Link Actor Data in the token.",
+      "CloseUp": "Look closely at the chosen overlay",
+      "WholePage": "Show the whole page"
     },
     "Game": {
       "Title": "Game View",
       "Hidden": "Foundry interface hidden.",
       "Shown": "Foundry interface visible.",
-      "Copy": "Copy Game URL"
+      "Copy": "Copy Game URL",
+      "Panels": "Panels of Other Modules",
+      "PanelsHint": "Seen on the observer's page. Tick what must not go on stream."
     },
     "Avatar": {
       "Title": "Avatar Images",
@@ -70,7 +80,7 @@
       "NoFields": "Add a stat from the list below.",
       "Catalogue": "Add Stat",
       "Search": "Search stats",
-      "AddPath": "Add Data Path",
+      "AddPath": "Add",
       "Up": "Move up",
       "Remove": "Remove",
       "Messages": "Chat Log",
@@ -95,7 +105,8 @@
     "Box": {
       "none": "None",
       "light": "Light",
-      "dark": "Dark"
+      "dark": "Dark",
+      "custom": "Custom color"
     },
     "Align": {
       "left": "Left",
@@ -241,7 +252,9 @@
         "lost": "OBS stopped answering before the end. Send again.",
         "other": "OBS could not finish: {text}"
       },
-      "Elsewhere": "The Foundry source in OBS opens {there}, but this Foundry is at {here}. If they are two different games, change the address in OBS."
+      "Elsewhere": "The Foundry source in OBS opens {there}, but this Foundry is at {here}. If they are two different games, change the address in OBS.",
+      "Unsent": "Overlays not yet updated in OBS: {count}.",
+      "UnsentHint": "You moved, resized, added or removed something after the last Send to OBS. Send again to match."
     },
     "Images": {
       "Title": "Shared Images",
@@ -260,6 +273,119 @@
       "Test": "Test on Stream",
       "Hide": "Hide Now",
       "NoObserver": "The observer is not connected."
+    },
+    "Shadow": {
+      "none": "None",
+      "soft": "Soft shadow",
+      "outline": "Outline"
+    },
+    "Fit": {
+      "cover": "Fill, cut the edges",
+      "contain": "Show it whole"
+    },
+    "Bar": {
+      "solid": "Solid",
+      "gradient": "Glossy",
+      "segments": "Segments",
+      "vertical": "Vertical",
+      "ring": "Ring"
+    },
+    "Temp": {
+      "over": "On top of the bar",
+      "above": "Above the bar",
+      "none": "Hidden"
+    },
+    "Look": {
+      "Shadow": "Text Shadow",
+      "Fit": "Picture",
+      "Box": "Box and Border",
+      "Fill": "Fill Color",
+      "Opacity": "Opacity (%)",
+      "Border": "Border (px)",
+      "BorderColor": "Border Color",
+      "Radius": "Round Corners (px)",
+      "Bars": "HP Bar",
+      "Bar": "Bar Style",
+      "BarSize": "Thickness (px, 0 = auto)",
+      "Segments": "Segments",
+      "BarHigh": "Above Half",
+      "BarMiddle": "Half or Less",
+      "BarLow": "A Quarter or Less",
+      "BarBack": "Empty Part",
+      "Temp": "Temporary HP",
+      "TempColor": "Temporary HP Color",
+      "Numbers": "Show the numbers",
+      "Trail": "Show lost HP for a moment"
+    },
+    "Chat": {
+      "Title": "Message Style",
+      "Hint": "These are Foundry's own messages. Start from a style, then change any part.",
+      "Custom": "Customize every part",
+      "Sample": "Show sample messages",
+      "SampleHint": "Only here in the preview.",
+      "Card": "Message Box",
+      "Name": "Name and Portrait",
+      "Caption": "Roll Title",
+      "Text": "Text",
+      "Roll": "Roll Box",
+      "Total": "Result and Die",
+      "Padding": "Inner Space (px)",
+      "Gap": "Space Between (px)",
+      "Accent": "Side Stripe (px)",
+      "AccentColor": "Stripe Color",
+      "Portrait": "Show the portrait",
+      "Time": "Show the time",
+      "Tags": "Show item tags",
+      "Buttons": "Show buttons",
+      "Critical": "Critical",
+      "Fumble": "Fumble",
+      "Die": "Show the die",
+      "DieColor": "Die Color",
+      "DieText": "Die Number",
+      "Looks": {
+        "parchment": "Parchment",
+        "midnight": "Midnight",
+        "glass": "Glass"
+      }
+    },
+    "Card": {
+      "Title": "Card Editor",
+      "Edit": "Open Card Editor",
+      "Elements": "Elements",
+      "None": "The card is empty. Add an element.",
+      "Text": "Fixed Text",
+      "Box": "Plain Box",
+      "Add": "Add Element",
+      "Character": "Shown Character",
+      "NoCharacter": "Choose at least one character for this card.",
+      "Only": "Only for {name}",
+      "OnlyHint": "Places and sizes change for this character alone.",
+      "Own": "{name} has its own layout. Turn on \"Only for\" to see and change it.",
+      "Reset": "Back to the Common Layout",
+      "Size": "Card Size",
+      "Place": "Place and Size",
+      "X": "X",
+      "Y": "Y",
+      "Width": "W",
+      "Height": "H",
+      "Grid": "Grid (px)",
+      "Snap": "Hold Alt while dragging to place freely. Arrows move by 1 px, with Shift by 10.",
+      "Undo": "Undo",
+      "Redo": "Redo",
+      "Duplicate": "Duplicate",
+      "Delete": "Delete element",
+      "Up": "Bring forward",
+      "Down": "Send backward",
+      "Hide": "Show or hide for this character",
+      "AlignLeft": "Align left",
+      "AlignCenter": "Center horizontally",
+      "AlignRight": "Align right",
+      "AlignTop": "Align top",
+      "AlignMiddle": "Center vertically",
+      "AlignBottom": "Align bottom",
+      "Fill": "Fill the card",
+      "Gone": "This card no longer exists.",
+      "Pick": "Click an element to move it, resize it and change its style."
     }
   }
 }

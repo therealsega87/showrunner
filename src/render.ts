@@ -1,6 +1,7 @@
 import { customAvatar } from './avatar.js';
-import type { Piece } from './model.js';
-import { PATH_PREFIX } from './systems/adapter.js';
+import { sampleMessages } from './chat-sample.js';
+import { FIXED_BOX, FIXED_TEXT, itemsFor, type BlockStyle, type ChatStyle, type Piece } from './model.js';
+import { PATH_PREFIX, type Value } from './systems/adapter.js';
 import { adapter } from './systems/index.js';
 import { isPublic } from './secrets.js';
 
@@ -11,65 +12,126 @@ const make = (tag: string, className: string, text?: string): HTMLElement => {
   return element;
 };
 
+/** "#rrggbb" and a percentage, as one CSS color. */
+const faded = (color: string, opacity: number): string => color + Math.round(opacity * 2.55).toString(16).padStart(2, '0');
+const font = (name: string): string => `"${name.replace(/"/g, '')}", sans-serif`;
+
+const FILLS = { none: null, light: '#ffffff', dark: '#15131a', custom: '' } as const;
+
+/** How text, boxes and bars look, for a whole piece or for one element of a card. */
+function dress(element: HTMLElement, style: BlockStyle): void {
+  const fill = style.box === 'custom' ? style.fill : FILLS[style.box];
+  element.classList.add(`sr-labels-${style.labels}`, `sr-align-${style.align}`, `sr-box-${style.box}`, `sr-shadow-${style.shadow}`);
+  element.classList.toggle('sr-boxed', !!fill || style.border > 0);
+  Object.assign(element.style, { fontFamily: font(style.font), fontSize: `${style.size}px`, color: style.color });
+  const values = {
+    fill: fill ? faded(fill, style.opacity) : 'transparent', border: `${style.border}px solid ${style.borderColor}`, radius: `${style.radius}px`, 'bar-radius': `${style.radius || { vertical: 6, segments: 3, solid: 99, gradient: 99, ring: 99 }[style.bar]}px`, fit: style.fit,
+    high: style.barHigh, middle: style.barMiddle, low: style.barLow, back: faded(style.barBack, 60), 'temp-color': style.tempColor,
+    'bar-size': style.barSize ? `${style.barSize}px` : 'initial', segments: style.segments,
+  };
+  for (const [name, value] of Object.entries(values)) element.style.setProperty(`--sr-${name}`, String(value));
+}
+
 /** Fills a piece. The editor preview and the OBS page both call this, so they cannot differ. */
-export async function renderPiece(piece: Piece, refresh = 0): Promise<HTMLElement> {
+export async function renderPiece(piece: Piece, refresh = 0, sample = false): Promise<HTMLElement> {
   const { block } = piece;
-  const { style } = block;
-  const element = make('div', `sr-piece sr-${block.kind} sr-box-${style.box} sr-labels-${style.labels} sr-align-${style.align}`);
+  const element = make('div', `sr-piece sr-${block.kind}`);
   element.dataset.piece = piece.key;
-  Object.assign(element.style, {
-    left: `${piece.x}px`, top: `${piece.y}px`, width: `${piece.width}px`, height: `${piece.height}px`,
-    fontFamily: `"${style.font.replace(/"/g, '')}", sans-serif`, fontSize: `${style.size}px`, color: style.color,
-  });
+  Object.assign(element.style, { left: `${piece.x}px`, top: `${piece.y}px`, width: `${piece.width}px`, height: `${piece.height}px` });
+  // On a card every element has its own style.
+  if (block.kind !== 'card') dress(element, block.style);
   if (block.kind === 'data') renderData(element, piece, refresh);
+  if (block.kind === 'card') renderCard(element, piece, refresh);
   if (block.kind === 'text') element.append(make('div', 'sr-text', block.text));
   if (block.kind === 'turns') renderTurns(element);
   if (block.kind === 'chat') {
     // Foundry and the systems style messages only inside a "chat-log".
     element.classList.add('chat-log');
-    await renderChat(element, piece);
+    if (block.chat.custom) dressChat(element, block.chat);
+    await renderChat(element, piece, refresh, sample);
   }
   return element;
+}
+
+function renderBar(value: Value, style: BlockStyle): HTMLElement {
+  const bar = make('div', `sr-bar sr-bar-${style.bar} sr-temp-${style.temp}`);
+  const { ratio = 0, temp = 0 } = value;
+  bar.dataset.level = ratio > 0.5 ? 'high' : ratio > 0.25 ? 'middle' : 'low';
+  bar.style.setProperty('--sr-ratio', String(ratio));
+  bar.style.setProperty('--sr-late', String(ratio));
+  bar.style.setProperty('--sr-extra', String(style.temp === 'none' ? 0 : temp));
+  const track = make('div', 'sr-track');
+  if (style.trail) track.append(make('div', 'sr-trail'));
+  track.append(make('div', 'sr-fill'));
+  bar.append(track, make('div', 'sr-extra'));
+  if (style.numbers) {
+    const text = make('div', 'sr-numbers', value.text ?? '');
+    if (value.tempText && style.temp !== 'none') text.append(make('span', 'sr-numbers-temp', value.tempText));
+    bar.append(text);
+  }
+  return bar;
+}
+
+/** One stat of one character. null: there is nothing to show. */
+function renderCell(actor: any, id: string, style: BlockStyle, refresh: number, short: (id: string) => string): HTMLElement | null {
+  const value = adapter().read(actor, id);
+  if (!value) return null;
+  const cell = make('div', 'sr-cell');
+  cell.dataset.field = id;
+  if (value.image) {
+    const img = document.createElement('img');
+    img.src = (id === 'avatar' && customAvatar(actor, refresh)) || value.image;
+    img.alt = '';
+    cell.classList.add('sr-image');
+    cell.append(img);
+  } else if (value.ratio !== undefined) {
+    cell.classList.add('sr-gauge');
+    if (style.bar === 'vertical' || style.bar === 'ring') cell.classList.add('sr-tall');
+    cell.append(renderBar(value, style));
+  } else {
+    if (style.labels !== 'none' && id !== 'name') cell.append(make('span', 'sr-label', short(id)));
+    cell.append(make('span', 'sr-value', value.text ?? ''));
+  }
+  return cell;
+}
+
+function shortNames(): (id: string) => string {
+  const known = new Map(adapter().fields().map((f) => [f.id, f.short]));
+  return (id) => known.get(id) ?? id.slice(PATH_PREFIX.length).split('.').pop() ?? '';
 }
 
 function renderData(element: HTMLElement, piece: Piece, refresh: number): void {
   const actor = game.actors.get(piece.actorId);
   if (!actor) return;
-  const system = adapter();
-  const known = new Map(system.fields().map((f) => [f.id, f]));
-  element.style.gridTemplateColumns = `repeat(${piece.block.style.columns}, minmax(0, 1fr))`;
-  for (const id of piece.block.fields) {
-    const value = system.read(actor, id);
-    if (!value) continue;
-    const cell = make('div', 'sr-cell');
-    cell.dataset.field = id;
-    if (value.image) {
-      const img = document.createElement('img');
-      img.src = (id === 'avatar' && customAvatar(actor, refresh)) || value.image;
-      img.alt = '';
-      cell.classList.add('sr-image');
-      cell.append(img);
-    } else if (value.ratio !== undefined) {
-      const track = make('div', 'sr-bar');
-      track.dataset.level = value.ratio > 0.5 ? 'high' : value.ratio > 0.25 ? 'middle' : 'low';
-      const fill = make('div', 'sr-fill');
-      fill.style.width = `${value.ratio * 100}%`;
-      track.append(fill);
-      cell.append(track);
-    } else {
-      if (piece.block.style.labels !== 'none' && id !== 'name') {
-        cell.append(make('span', 'sr-label', known.get(id)?.short ?? id.slice(PATH_PREFIX.length).split('.').pop() ?? ''));
-      }
-      cell.append(make('span', 'sr-value', value.text ?? ''));
-    }
-    element.append(cell);
-  }
+  const { style, fields } = piece.block;
+  const { columns } = style;
+  element.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+  const short = shortNames();
+  const cells = fields.map((id) => renderCell(actor, id, style, refresh, short)).filter((c) => c !== null);
+  element.append(...cells);
   // Images take the room that is left, whatever their real size. Text and bars keep theirs.
-  const cells = [...element.children];
-  const { columns } = piece.block.style;
-  if (cells.some((c) => c.classList.contains('sr-image'))) {
+  const grows = (c: HTMLElement): boolean => c.classList.contains('sr-image') || c.classList.contains('sr-tall');
+  if (cells.some(grows)) {
     const rows = Array.from({ length: Math.ceil(cells.length / columns) }, (_, i) => cells.slice(i * columns, (i + 1) * columns));
-    element.style.gridTemplateRows = rows.map((row) => (row.some((c) => c.classList.contains('sr-image')) ? 'minmax(0, 1fr)' : 'auto')).join(' ');
+    element.style.gridTemplateRows = rows.map((row) => (row.some(grows) ? 'minmax(0, 1fr)' : 'auto')).join(' ');
+  }
+}
+
+function renderCard(element: HTMLElement, piece: Piece, refresh: number): void {
+  const actor = game.actors.get(piece.actorId);
+  if (!actor) return;
+  const short = shortNames();
+  for (const item of itemsFor(piece.block, piece.actorId)) {
+    const box = make('div', 'sr-item');
+    box.dataset.item = item.id;
+    Object.assign(box.style, { left: `${item.x}px`, top: `${item.y}px`, width: `${item.width}px`, height: `${item.height}px` });
+    dress(box, item.style);
+    const fixed = item.field === FIXED_TEXT || item.field === FIXED_BOX;
+    const cell = fixed ? make('div', 'sr-cell') : renderCell(actor, item.field, item.style, refresh, short);
+    if (cell && fixed) cell.dataset.field = item.field;
+    if (cell && item.field === FIXED_TEXT) cell.append(make('span', 'sr-value', item.text));
+    if (cell) box.append(cell);
+    element.append(box);
   }
 }
 
@@ -80,17 +142,19 @@ export function showLastMessages(chat: HTMLElement): void {
   chat.querySelectorAll('img').forEach((img) => { if (!img.complete) img.addEventListener('load', down, { once: true }); });
 }
 
-/** Brings a drawn data piece up to date without rebuilding it, so bars slide and images do not blink. */
+/** Brings a drawn piece up to date without rebuilding it, so bars slide and images do not blink. */
 export function patchData(old: HTMLElement, next: HTMLElement): boolean {
-  const before = [...old.children] as HTMLElement[];
-  const after = [...next.children] as HTMLElement[];
-  if (before.length !== after.length || before.some((c, i) => c.dataset.field !== after[i].dataset.field || c.className !== after[i].className)) return false;
+  const before = [...old.querySelectorAll<HTMLElement>('.sr-cell')];
+  const after = [...next.querySelectorAll<HTMLElement>('.sr-cell')];
+  const place = (c: HTMLElement): string => `${c.parentElement?.dataset.item} ${c.dataset.field} ${c.className}`;
+  if (before.length !== after.length || before.some((c, i) => place(c) !== place(after[i]))) return false;
   before.forEach((cell, i) => {
-    const fill = cell.querySelector<HTMLElement>('.sr-fill');
-    const newFill = after[i].querySelector<HTMLElement>('.sr-fill');
-    if (fill && newFill) {
-      fill.style.width = newFill.style.width;
-      fill.parentElement!.dataset.level = newFill.parentElement!.dataset.level;
+    const bar = cell.querySelector<HTMLElement>('.sr-bar');
+    const newBar = after[i].querySelector<HTMLElement>('.sr-bar');
+    if (bar && newBar) {
+      for (const name of ['--sr-ratio', '--sr-late', '--sr-extra']) bar.style.setProperty(name, newBar.style.getPropertyValue(name));
+      bar.dataset.level = newBar.dataset.level;
+      bar.querySelector('.sr-numbers')?.replaceWith(newBar.querySelector('.sr-numbers')!);
     } else if (!cell.isEqualNode(after[i])) cell.replaceChildren(...after[i].childNodes);
   });
   return true;
@@ -107,15 +171,46 @@ function renderTurns(element: HTMLElement): void {
   }
 }
 
-async function renderChat(element: HTMLElement, piece: Piece): Promise<void> {
-  const { messages, rollsOnly, style } = piece.block;
+function dressChat(element: HTMLElement, chat: ChatStyle): void {
+  element.classList.add('sr-chat-custom');
+  for (const part of ['portrait', 'time', 'die', 'tags', 'buttons'] as const) element.classList.toggle(`sr-no-${part}`, !chat[part]);
+  const px = (n: number): string => `${n}px`;
+  const values = {
+    gap: px(chat.gap), card: faded(chat.cardColor, chat.cardOpacity), 'card-border': `${chat.cardBorder}px solid ${chat.cardBorderColor}`, 'card-radius': px(chat.cardRadius), 'card-padding': px(chat.cardPadding),
+    accent: chat.accent ? `${chat.accent}px solid ${chat.accentColor}` : `${chat.cardBorder}px solid ${chat.cardBorderColor}`,
+    'name-font': font(chat.nameFont), 'name-size': px(chat.nameSize), 'name-color': chat.nameColor,
+    'title-font': font(chat.titleFont), 'title-size': px(chat.titleSize), 'title-color': chat.titleColor,
+    'text-font': font(chat.textFont), 'text-size': px(chat.textSize), 'text-color': chat.textColor,
+    roll: faded(chat.rollColor, chat.rollOpacity), 'roll-border': `${chat.rollBorder}px solid ${chat.rollBorderColor}`, 'roll-radius': px(chat.rollRadius),
+    'total-font': font(chat.totalFont), 'total-size': px(chat.totalSize), 'total-color': chat.totalColor,
+    die: chat.dieColor, 'die-text': chat.dieText, critical: chat.criticalColor, fumble: chat.fumbleColor,
+  };
+  for (const [name, value] of Object.entries(values)) element.style.setProperty(`--sr-c-${name}`, value);
+}
+
+function addPortrait(card: HTMLElement, message: any, refresh: number): void {
+  const actor = game.actors.get(message.speaker?.actor);
+  const src = actor ? customAvatar(actor, refresh) ?? actor.img : message.author?.avatar;
+  if (!src) return;
+  const img = document.createElement('img');
+  img.className = 'sr-portrait';
+  img.src = src;
+  img.alt = '';
+  card.prepend(img);
+}
+
+async function renderChat(element: HTMLElement, piece: Piece, refresh: number, sample: boolean): Promise<void> {
+  const { messages, rollsOnly, style, chat } = piece.block;
   const theme = style.box === 'light' ? 'theme-light' : 'theme-dark';
-  const list = game.messages.contents.filter((m: any) => isPublic(m) && (!rollsOnly || m.isRoll)).slice(-messages);
-  for (const message of list) {
+  const all = sample ? await sampleMessages() : game.messages.contents.filter((m: any) => isPublic(m));
+  for (const message of all.filter((m: any) => !rollsOnly || m.isRoll).slice(-messages)) {
     try {
       const card = await message.renderHTML({ canDelete: false });
       card.classList.remove('theme-light', 'theme-dark');
       card.classList.add('themed', theme);
+      // Foundry and other modules write the player's color on the message itself, over any style.
+      if (chat.custom) card.style.removeProperty('border-color');
+      if (chat.custom && chat.portrait) addPortrait(card, message, refresh);
       element.append(card);
     } catch (error) {
       console.warn('Showrunner | A chat message could not be drawn', error);
