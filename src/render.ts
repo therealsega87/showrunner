@@ -4,7 +4,7 @@ import { tidyFormula } from './formula.js';
 import { createStyle, FIXED_BOX, FIXED_IMAGE, FIXED_TEXT, itemsFor, slotOf, type BlockStyle, type ChatStyle, type Piece } from './model.js';
 import { PATH_PREFIX, rehearsal, type Value } from './systems/adapter.js';
 import { adapter } from './systems/index.js';
-import { sortMessage, verdict, type RollKind, type Sorted } from './chat-kinds.js';
+import { midiHides, sortMessage, verdict, type Sorted } from './chat-kinds.js';
 import { isPublic } from './secrets.js';
 import { personOf, SAMPLE_TURNS } from './samples.js';
 import { turnRows } from './turns.js';
@@ -287,23 +287,20 @@ function addPortrait(card: HTMLElement, message: any, refresh: number): void {
   card.prepend(img);
 }
 
-/** Midi-QOL can hide the rolls of a GM from the players, and only its own card knows how. */
-function midiHides(message: any, kind: RollKind): boolean {
-  if (!message.flags?.['midi-qol'] || !message.author?.isGM) return false;
-  const settings = (globalThis as any).MidiQOL?.configSettings?.() ?? {};
-  const how = kind === 'attack' ? settings.gmAttackDisplay : kind === 'damage' ? settings.gmDamageDisplay : 'full';
-  return (how ?? 'full') !== 'full';
+/** Read from Foundry: on /stream Midi-QOL never gets to "ready", and has no configSettings() to ask. */
+function midiSettings(): any {
+  try { return game.settings.get('midi-qol', 'ConfigSettings') ?? null; } catch { return null; }
 }
 
 /**
  * The messages to draw for one that is wanted only in part. They are made again from its rolls, instead of cutting the card
  * of another module: a new version of that module could bring back what the GM took away.
  */
-function partsOf(message: any, sorted: Sorted, show: readonly string[]): any[] {
+function partsOf(message: any, sorted: Sorted, show: readonly string[], midi: any): any[] {
   const Message = CONFIG.ChatMessage.documentClass;
   const types = CONFIG.ChatMessage.dataModels ?? {};
   const { item, activity } = message.system?.toObject?.() ?? {};
-  return [...sorted.rolls].filter(([kind]) => show.includes(kind) && !midiHides(message, kind)).map(([kind, rolls]) => {
+  return [...sorted.rolls].filter(([kind]) => show.includes(kind) && !midiHides(message, kind, midi)).map(([kind, rolls]) => {
     const type = kind === 'damage' && rolls.every((r) => r.options?.rollType === 'healing') ? 'healing' : kind;
     const label = message.getAssociatedItem?.()?.name ?? item?.name ?? message.flavor ?? '';
     const data = { author: message.author?.id, timestamp: message.timestamp, speaker: message.speaker, flavor: label, rolls: rolls.map((r) => r.toJSON()) };
@@ -317,11 +314,22 @@ async function renderChat(element: HTMLElement, piece: Piece, refresh: number, s
   const { messages, show, style, chat } = piece.block;
   const theme = style.box === 'light' ? 'theme-light' : 'theme-dark';
   const all = sample ? await sampleMessages() : game.messages.contents.filter((m: any) => isPublic(m));
-  const wanted = all.map((message: any) => { const sorted = sortMessage(message); return { message, sorted, answer: verdict(sorted, show) }; }).filter((m: any) => m.answer !== 'none').slice(-messages);
+  const midi = game.modules.get('midi-qol')?.active ? midiSettings() : {};
+  const wanted = all.map((message: any) => {
+    const sorted = sortMessage(message);
+    let answer = verdict(sorted, show);
+    const seen = [...sorted.rolls.keys()].filter((kind) => !midiHides(message, kind, midi));
+    if (answer !== 'none' && sorted.rolls.size && message.flags?.['midi-qol']) {
+      // Its card is made for the players' chat: the rolls sit among its buttons, in a layout our style does not reach.
+      if (seen.length < sorted.rolls.size || (chat.custom && !chat.buttons)) answer = 'some';
+      if (!seen.some((kind) => show.includes(kind))) answer = 'none';
+    }
+    return { message, sorted, answer };
+  }).filter((m: any) => m.answer !== 'none').slice(-messages);
   const whole = new Set(wanted.filter((m: any) => m.answer === 'all').map((m: any) => m.message.id));
   for (const { message, sorted, answer } of wanted) {
     try {
-      for (const part of answer === 'some' ? partsOf(message, sorted, show) : [message]) {
+      for (const part of answer === 'some' ? partsOf(message, sorted, show, midi) : [message]) {
         const card = await part.renderHTML({ canDelete: false });
         // D&D 5e hides a save or a check that its own card already sums up. Without that card it has to be seen.
         if (card.hidden && !whole.has(message.system?.origin?.id)) card.hidden = false;

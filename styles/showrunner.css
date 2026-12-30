@@ -162,8 +162,14 @@ body.sr-page > :not(#sr-host) { display: none !important; }
   .sr-chat-custom .d20die > i { color: var(--sr-c-die) !important; }
   .sr-chat-custom .message-content .d20die .roll { color: var(--sr-c-die-text) !important; }
   .sr-chat-custom.sr-no-die .d20die { display: none !important; }
+  /* A plain roll of Foundry: the same bare number as the rolls of the system. */
+  .sr-chat-custom:is(.sr-total-left, .sr-total-right) .dice-result .dice-total::before, .sr-chat-custom:is(.sr-total-left, .sr-total-right) .dice-result .dice-total::after { display: none !important; }
+  .sr-chat-custom:is(.sr-total-left, .sr-total-right) .dice-result .dice-total .total { padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+  .sr-chat-custom.sr-total-left .dice-result .dice-formula { text-align: left !important; }
+  .sr-chat-custom.sr-total-right .dice-result .dice-formula { text-align: right !important; }
+  .sr-chat .message-content .activity-icon:empty { display: none !important; }
   .sr-chat-custom.sr-no-tags .message-content :is(.pills, .icon-row:has(> .pills)) { display: none !important; }
-  .sr-chat-custom.sr-no-buttons .message-content :is(.card-buttons, .icon-row:has(button):not(:has(.dice-roll)), .card-tray, damage-application, effect-application, button:not(.dice-roll)) { display: none !important; }
+  .sr-chat-custom.sr-no-buttons .message-content :is(.card-buttons:not(:has(.dice-roll)), .icon-row:has(button):not(:has(.dice-roll)), .card-tray, damage-application, effect-application, button:not(.dice-roll)) { display: none !important; }
 
   /* The portrait stands beside the whole message, whatever the system puts in it. */
   .sr-chat-custom .message-sender .avatar { display: none !important; }

@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cleanShow, ROLLS, SHOW, sortMessage, USUAL, verdict } from '../src/chat-kinds.js';
+import { cleanShow, midiHides, ROLLS, SHOW, sortMessage, USUAL, verdict } from '../src/chat-kinds.js';
 import { cleanBlock } from '../src/model.js';
 import { turnRows } from '../src/turns.js';
 
@@ -82,4 +83,26 @@ describe('the turn order', () => {
     const plain = (id: string): any => ({ id, name: 'Guard', group: { id: 'g' } });
     expect(turnRows({ turns: [plain('1'), plain('2')] })).toHaveLength(1);
   });
+});
+
+describe('the rolls of a GM that Midi-QOL hides', () => {
+  const from = (isGM: boolean): object => ({ flags: { 'midi-qol': {} }, author: { isGM } });
+  it('follows its settings', () => {
+    expect(midiHides(from(true), 'attack', { gmAttackDisplay: 'hitMiss', gmDamageDisplay: 'full' })).toBe(true);
+    expect(midiHides(from(true), 'damage', { gmAttackDisplay: 'hitMiss', gmDamageDisplay: 'full' })).toBe(false);
+    expect(midiHides(from(true), 'attack', {})).toBe(false);
+  });
+  it('hides them when the settings cannot be read', () => {
+    expect(midiHides(from(true), 'attack', null)).toBe(true);
+    expect(midiHides(from(true), 'damage', null)).toBe(true);
+  });
+  it('leaves the players and the other messages alone', () => {
+    expect(midiHides(from(false), 'attack', null)).toBe(false);
+    expect(midiHides({ flags: {}, author: { isGM: true } }, 'attack', null)).toBe(false);
+  });
+});
+
+it('never hides the buttons of a card together with its rolls', () => {
+  const css = readFileSync('styles/showrunner.css', 'utf8');
+  expect(css).toContain('.sr-no-buttons .message-content :is(.card-buttons:not(:has(.dice-roll)),');
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2
+
+- **Fixed: rolls made with Midi-QOL had no result on stream** when the chat has its own style and the buttons are hidden. The attack and the damage are now two messages in your style, each with its result.
+- **Fixed: a roll of the GM that Midi-QOL hides from the players could go on stream** when the chat shows only some kinds of rolls. If the settings of Midi-QOL cannot be read, the rolls of the GM stay hidden.
+- Fixed: with the result on the left or on the right, a plain roll kept its frame, its arrow and a formula in the middle.
+
 ## 0.7.1
 
 **First use**

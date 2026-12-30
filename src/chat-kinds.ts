@@ -52,3 +52,13 @@ export function cleanShow(show: unknown, rollsOnly: unknown): ShowKind[] {
   if (Array.isArray(show)) return SHOW.filter((kind) => show.includes(kind));
   return rollsOnly === true ? USUAL.filter((kind) => (ROLLS as readonly string[]).includes(kind)) : [...USUAL];
 }
+
+/**
+ * Midi-QOL can hide the rolls of a GM from the players. settings are its own, or null when they cannot be read:
+ * then nothing is shown, because a secret on stream cannot be taken back.
+ */
+export function midiHides(message: any, kind: RollKind, settings: any): boolean {
+  if (!message.flags?.['midi-qol'] || !message.author?.isGM) return false;
+  const how = kind === 'attack' ? 'gmAttackDisplay' : kind === 'damage' ? 'gmDamageDisplay' : '';
+  return !!how && (settings ? settings[how] ?? 'full' : 'unknown') !== 'full';
+}
