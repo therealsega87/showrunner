@@ -33,13 +33,14 @@ export function streamReady(): void {
 /** After "init", when the current user is known, and before the interface is drawn. */
 export function setup(): void {
   if (game.view !== 'game') return;
-  neverGiveUp();
   startGameView();
   startCamera();
 }
 
 export async function ready(): Promise<void> {
   if (game.view === 'game') {
+    // Not before: Foundry has just prepared its own answers, and these take their place.
+    neverGiveUp();
     startSharedImages();
     keepSilent();
     if (isObserver()) reportPanels();

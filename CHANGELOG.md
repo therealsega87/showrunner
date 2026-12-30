@@ -10,7 +10,8 @@
 **During a live**
 
 - **A lost connection no longer stops the stream.** The overlays kept their old values for ever, and the map became an error page after about 5 seconds. Now the pages in OBS keep trying, and load again when the server is back.
-- **The login page is hidden from the stream** after Foundry restarts. In OBS open Interact and move the pointer over the page to see it.
+- **After a restart of Foundry the last picture stays on stream**, instead of the login page. In OBS open Interact, move the pointer over a Foundry source and log in: the other one comes back by itself.
+- **The login page is transparent** until the pointer is over it. It can still flash for a moment when a source is opened without a login.
 - **A warning when the OBS user leaves the game**, in a message and at the bottom of the window.
 - **The pages in OBS never make a sound**, so music is not heard twice. Animated maps play there without a click.
 
