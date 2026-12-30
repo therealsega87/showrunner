@@ -71,7 +71,7 @@ function define(): any {
         toggle(this: any, _e: Event, el: HTMLElement) { return this.toggle(el.dataset.id!); },
         reset(this: any) { return this.edit((b: Block) => { delete b.exceptions[this.actorId]; }); },
         addFrame(this: any) {
-          return this.edit((b: Block) => { const frame = turnFrame(b.width, b.height); b.items.push(frame); this.itemId = frame.id; this.state = 'turn'; });
+          return this.edit((b: Block) => { const frame = turnFrame(b.width, b.height); b.items.push(frame); this.itemId = frame.id; this.shownState = 'turn'; });
         },
         undo(this: any) { return this.travel(this.past, this.future); },
         redo(this: any) { return this.travel(this.future, this.past); },
@@ -88,7 +88,7 @@ function define(): any {
     only = false;
     grid = 10;
     /** The state to look at while working. */
-    state: NonNullable<View['state']> = 'normal';
+    shownState: NonNullable<View['state']> = 'normal';
     zoom = 1;
     search = '';
     opened: string[] = [];
@@ -116,7 +116,7 @@ function define(): any {
 
     show(blockId: string): void {
       if (this.blockId === blockId) return;
-      Object.assign(this, { blockId, actorId: '', itemId: null, only: false, state: 'normal', past: [], future: [] });
+      Object.assign(this, { blockId, actorId: '', itemId: null, only: false, shownState: 'normal', past: [], future: [] });
     }
 
     /** What is on the stage: the common layout, or the one of a single character. Hidden elements stay in the list. */
@@ -233,7 +233,7 @@ function define(): any {
         // Top first, as in every program with layers.
         items: block.items.map((i) => ({ id: i.id, label: label(i), turn: i.when === 'turn', other: i.when === 'other', down: i.when === 'down', active: i.id === this.itemId, hidden: this.only && !!own?.[i.id]?.hidden })).reverse(),
         selected, isText: selected?.field === FIXED_TEXT, isImage: selected?.field === FIXED_IMAGE, canLabel: !!selected && !!kind?.text && !kind.bar && !['name', 'tokenName', FIXED_TEXT].includes(selected.field),
-        whens: CHOICES.when.map((value) => ({ value, label: t(`Card.When.${value}`) })), state: this.state,
+        whens: CHOICES.when.map((value) => ({ value, label: t(`Card.When.${value}`) })), state: this.shownState,
         states: ['normal', 'turn', 'down'].map((value) => ({ value, label: t(`Card.State.${value}`) })),
         strip: block.items.some((i) => i.slices > 1), slot: slotOf(block, this.actorId) + 1, look: selected && look(selected.style, kind!),
         groups: catalogue(), fixedText: FIXED_TEXT, fixedBox: FIXED_BOX, fixedImage: FIXED_IMAGE,
@@ -269,7 +269,7 @@ function define(): any {
         root.querySelectorAll<HTMLInputElement>(selector).forEach((input) => input.addEventListener('change', () => fn(input)));
       on('[name="actorId"]', (i) => { this.actorId = i.value; void this.render(); });
       on('[name="only"]', (i) => { this.only = i.checked; void this.render(); });
-      on('[name="state"]', (i) => { this.state = i.value as NonNullable<View['state']>; void this.render(); });
+      on('[name="state"]', (i) => { this.shownState = i.value as NonNullable<View['state']>; void this.render(); });
       on('[name="slot"]', (i) => void this.edit((b) => { b.slots[this.actorId] = Number(i.value); }));
       on('[data-block]', (i) => void this.edit((b) => { (b as any)[i.dataset.block!] = Number(i.value); }));
       on('[name="grid"]', (i) => { this.grid = Math.min(100, Math.max(1, Math.round(Number(i.value)) || 1)); void this.render(); });
@@ -322,9 +322,9 @@ function define(): any {
       const page = this.element?.querySelector('.sr-stage-card') as HTMLElement | null;
       if (!block || !page) return;
       const shown = this.shown(block);
-      const piece = await renderPiece({ key: block.id, block: { ...block, items: shown, exceptions: {} }, actorId: this.actorId || null, x: 0, y: 0, width: block.width, height: block.height }, readLayout().data.refresh, rehearsal.now ? {} : { state: this.state });
+      const piece = await renderPiece({ key: block.id, block: { ...block, items: shown, exceptions: {} }, actorId: this.actorId || null, x: 0, y: 0, width: block.width, height: block.height }, readLayout().data.refresh, rehearsal.now ? {} : { state: this.shownState });
       // What this state does not show cannot be grabbed by mistake. It can still be chosen in the list.
-      const reachable = shown.filter((i) => i.id === this.itemId || i.when === 'always' || i.when === this.state || (i.when === 'other' && this.state !== 'turn'));
+      const reachable = shown.filter((i) => i.id === this.itemId || i.when === 'always' || i.when === this.shownState || (i.when === 'other' && this.shownState !== 'turn'));
       const handles = reachable.map((i) => {
         const handle = document.createElement('div');
         handle.className = `sr-handle${i.id === this.itemId ? ' active' : ''}`;

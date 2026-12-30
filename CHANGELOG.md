@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- Fixed: the X of the Showrunner window did not close it. Since 0.5.0.
+
 ## 0.6.0
 
 - **Cards that follow the fight:** any element of a card can appear only while its character is acting, only while it is not, or only at 0 hit points. **Turn Frame** adds a border that lights up in one click.

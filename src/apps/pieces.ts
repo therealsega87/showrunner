@@ -71,7 +71,7 @@ function define(): any {
         exportOne(this: any) { exportOne(this.selected); },
         importFile: () => importFile(),
         tryBars: () => startRehearsal(),
-        zoom(this: any) { this.close = !this.close; return this.render(); },
+        zoom(this: any) { this.closeUp = !this.closeUp; return this.render(); },
         chatLook(this: any, _e: Event, el: HTMLElement) { return this.edit((b: Block) => { b.chat = { ...CHAT_LOOKS[el.dataset.look!] }; }); },
       },
     };
@@ -83,7 +83,7 @@ function define(): any {
     /** Shows made-up messages in the preview, to choose the look of the chat. */
     sample = false;
     /** The preview shows the chosen overlay alone, as large as it can. */
-    close = false;
+    closeUp = false;
     opened: string[] = [];
     layout: Layout = readLayout();
     #unsubscribe: (() => void) | null = null;
@@ -192,7 +192,7 @@ function define(): any {
         unsent: sent.scenes.length ? unsent(this.layout.pieces, sent.places) : 0,
         unlinked: [...new Set(canvas.scene?.tokens.filter((k: any) => !k.actorLink && shownActors.has(k.actorId)).map((k: any) => k.name) ?? [])].join(', '),
         panels: [...seen, ...hidden.filter((h) => !seen.some((p) => p.selector === h)).map((h) => ({ selector: h, label: h }))].map((p) => ({ ...p, checked: hidden.includes(p.selector) })),
-        block, isData: block?.kind === 'data', isCard: block?.kind === 'card', close: this.close, hasActors: block?.kind === 'data' || block?.kind === 'card', sample: this.sample, isChat: block?.kind === 'chat', isText: block?.kind === 'text',
+        block, isData: block?.kind === 'data', isCard: block?.kind === 'card', closeUp: this.closeUp, hasActors: block?.kind === 'data' || block?.kind === 'card', sample: this.sample, isChat: block?.kind === 'chat', isText: block?.kind === 'text',
         actors: game.actors.contents
           .filter((a: any) => a.hasPlayerOwner || a.type === 'character' || block?.actors.includes(a.id))
           .map((a: any) => ({ id: a.id, name: a.name, checked: block?.actors.includes(a.id) })),
@@ -289,7 +289,7 @@ function define(): any {
       const box = page.parentElement!;
       this.#resize?.disconnect();
       this.#resize = new ResizeObserver(() => {
-        const piece = this.close ? this.layout.pieces.find((p) => p.block.id === this.selected) : null;
+        const piece = this.closeUp ? this.layout.pieces.find((p) => p.block.id === this.selected) : null;
         const scale = piece ? Math.min(3, (box.clientWidth - 16) / piece.width, (box.clientHeight - 16) / piece.height) : box.clientWidth / 1920;
         page.style.transform = piece
           ? `translate(${(box.clientWidth - piece.width * scale) / 2 - piece.x * scale}px, ${(box.clientHeight - piece.height * scale) / 2 - piece.y * scale}px) scale(${scale})`

@@ -45,7 +45,7 @@
   <section class="sr-middle">
     {{#if unsent}}<p class="sr-notice"><strong>{{localize "SHOWRUNNER.Obs.Unsent" count=unsent}}</strong> {{localize "SHOWRUNNER.Obs.UnsentHint"}}</p>{{/if}}
     {{#if unlinked}}<p class="sr-notice">{{localize "SHOWRUNNER.Pieces.Unlinked" names=unlinked}}</p>{{/if}}
-    <div class="sr-preview"><div class="sr-preview-page"></div>{{#unless total}}<p>{{localize "SHOWRUNNER.Pieces.Empty"}}</p>{{else}}<button type="button" class="sr-zoom icon fa-solid {{#if close}}fa-magnifying-glass-minus{{else}}fa-magnifying-glass-plus{{/if}}" data-action="zoom" data-tooltip aria-label="{{#if close}}{{localize "SHOWRUNNER.Pieces.WholePage"}}{{else}}{{localize "SHOWRUNNER.Pieces.CloseUp"}}{{/if}}"></button>{{/unless}}</div>
+    <div class="sr-preview"><div class="sr-preview-page"></div>{{#unless total}}<p>{{localize "SHOWRUNNER.Pieces.Empty"}}</p>{{else}}<button type="button" class="sr-zoom icon fa-solid {{#if closeUp}}fa-magnifying-glass-minus{{else}}fa-magnifying-glass-plus{{/if}}" data-action="zoom" data-tooltip aria-label="{{#if closeUp}}{{localize "SHOWRUNNER.Pieces.WholePage"}}{{else}}{{localize "SHOWRUNNER.Pieces.CloseUp"}}{{/if}}"></button>{{/unless}}</div>
     <p class="hint">{{localize "SHOWRUNNER.Pieces.PageHint"}}</p>
     {{#if crops.length}}
     <table class="sr-crops">
