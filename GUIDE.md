@@ -20,6 +20,18 @@ The first steps, and what is good to know. A wiki with every window is on its wa
 - **Try Live Effects** shows hits, cures and turns on stream without touching the sheets.
 - **Export and import** your overlays as a JSON file, also from one world to another.
 
+## Chat
+
+In the **Style** of a chat overlay, **Messages Drawn As** has three choices:
+
+- **Foundry**: the messages as the players see them.
+- **Styled**: the same messages, with your colors, borders and fonts.
+- **Lines**: only what you want to read. Who rolls, what caused it, the kind of roll, the formula and the result, each with its own style. Move a line up, hide it, or put it on the same row as the one above.
+
+With **Lines** you also choose if an attack and its damage share a box, and what to call each kind of roll.
+
+**Fade Out After**, in **Content**, is how long a message stays on stream, up to ten minutes. The time starts again when a roll is added to the message. In the preview nothing fades.
+
 ## Send to OBS
 
 - When you send again, only the crop changes: position, size and effects stay as you left them.

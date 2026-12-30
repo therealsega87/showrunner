@@ -58,7 +58,18 @@ export function cleanShow(show: unknown, rollsOnly: unknown): ShowKind[] {
  * then nothing is shown, because a secret on stream cannot be taken back.
  */
 export function midiHides(message: any, kind: RollKind, settings: any): boolean {
+  if (message.flags?.['midi-qol']?.obscureRoll) return true;
   if (!message.flags?.['midi-qol'] || !message.author?.isGM) return false;
   const how = kind === 'attack' ? 'gmAttackDisplay' : kind === 'damage' ? 'gmDamageDisplay' : '';
   return !!how && (settings ? settings[how] ?? 'full' : 'unknown') !== 'full';
+}
+
+/**
+ * The save of a monster against a card of Midi-QOL. In its own card Midi-QOL shows the number only with some settings: we do the same.
+ * challenge is the setting of D&D 5e about who sees whether a roll succeeds.
+ */
+export function midiHidesSave(save: { byPlayer: boolean; against: { byPlayer: boolean } | null }, settings: any, challenge: string): boolean {
+  if (save.byPlayer || !save.against) return false;
+  if (!settings || !['all', 'allShow'].includes(settings.autoCheckSaves)) return true;
+  return !(challenge === 'all' || (challenge === 'player' && save.against.byPlayer));
 }

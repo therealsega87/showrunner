@@ -111,6 +111,19 @@ body.sr-page > :not(#sr-host) { display: none !important; }
 .sr-boxed .sr-turn.sr-current { border-radius: var(--sr-radius); }
 .sr-chat { display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; }
 .sr-chat .chat-control { display: none; }
+/* A roll written by us. Its box uses the values of the styled messages. */
+.sr-roll { flex: 0 0 auto; position: relative; box-sizing: border-box; padding: var(--sr-c-card-padding); background: var(--sr-c-card); color: var(--sr-c-text-color); border: var(--sr-c-card-border); border-left: var(--sr-c-accent); border-radius: var(--sr-c-card-radius); }
+.sr-sides-horizontal > .sr-roll { border-left: 0; border-right: 0; }
+.sr-sides-left > .sr-roll { border-top: 0; border-right: 0; border-bottom: 0; }
+.sr-sides-bottom > .sr-roll { border-top: 0; border-left: 0; border-right: 0; }
+.sr-roll:has(> .sr-portrait) { min-height: calc(48px + var(--sr-c-card-padding) * 2); padding-left: calc(56px + var(--sr-c-card-padding)); }
+.sr-line { display: flex; align-items: baseline; gap: 0.5em; line-height: 1.25; }
+.sr-line.sr-next { margin-top: 0.15em; }
+.sr-part { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.sr-part[data-part="kind"] { flex-grow: 1.3; }
+.sr-part[data-part="formula"] { flex-grow: 1.4; }
+.sr-part.sr-critical { color: var(--sr-c-critical); }
+.sr-part.sr-fumble { color: var(--sr-c-fumble); }
 @media (prefers-reduced-motion: reduce) { .sr-bar, .sr-track, .sr-numbers, .sr-item, .sr-card { transition: none; } .sr-fill { animation: none !important; } }
 
 /* Chat messages are Foundry's own. Other modules restyle them with !important: inside a layer ours comes first. */
@@ -273,6 +286,9 @@ body.sr-own-images .image-popout { display: none !important; }
 .sr-preview .sr-piece.sr-selected { outline: 6px solid #ff9000; outline-offset: -6px; }
 .sr-chosen { display: flex; align-items: center; gap: 4px; }
 .sr-chosen span { flex: 1; }
+.sr-chosen .checkbox { flex: 1; }
+.showrunner .form-group.sr-stacked { flex-direction: column; align-items: stretch; gap: 4px; }
+.showrunner details.sr-off > summary { opacity: 0.55; }
 .showrunner .sr-chosen button { flex: 0 0 30px; width: 30px; }
 .sr-add-list { display: flex; flex-direction: column; gap: 6px; }
 .sr-catalogue details > div { display: flex; flex-wrap: wrap; gap: 4px; }

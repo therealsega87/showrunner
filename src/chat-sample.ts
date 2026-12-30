@@ -29,11 +29,18 @@ async function build(): Promise<any[]> {
     } catch { /* The plain one. */ }
     return make(i, { flavor, rolls });
   };
+  const pair = async (formula: string, rollType: string): Promise<object> => {
+    const roll = await new foundry.dice.Roll(formula).evaluate();
+    roll.options.rollType = rollType;
+    return roll.toJSON();
+  };
   return [
     make(0, { content: '<p>Did you hear that? Something moved behind the door.</p>' }),
     await roll(1, 'Wisdom (Perception) Check', '1d20 + 5'),
     await roll(2, 'Longsword - Attack Roll', '1d20 + 7', 20),
     await roll(3, 'Dagger - Attack Roll', '1d20 + 6', 1),
+    // Only our own lines know how to show the two rolls together: see renderLines.
+    make(0, { flavor: 'Warhammer', flags: { showrunner: { pair: true } }, rolls: [await pair('1d20 + 9', 'attack'), await pair('1d8 + 6', 'damage')] }),
   ];
 }
 

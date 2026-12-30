@@ -5,7 +5,7 @@ import { ROLLS, NOTES, SHOW, type ShowKind } from '../chat-kinds.js';
 import { bindImages, imageActions, imagesContext, openImages } from './images.js';
 import { catalogue, chatLook, filterCatalogue, keepOpen, look, PARTIALS, readForm, readTicks } from './look.js';
 import { bindObs, lookAtObs, obsContext, pageUrl, reloadObs, sendToObs, when } from './obs.js';
-import { addBlock, BAR_LOOKS, CHAT_LOOKS, createBlock, createStyle, cropList, cropOf, freePlaces, KINDS, unsent, unusedPlaces, type Block, type BlockKind, type Layout, type PageData } from '../model.js';
+import { addBlock, BAR_LOOKS, CHAT_LOOKS, createBlock, createStyle, cropList, cropOf, freePlaces, KINDS, linesFrom, linesOf, unsent, unusedPlaces, type Block, type BlockKind, type Layout, type PageData } from '../model.js';
 import { renderPiece, sampleBar, showCurrentTurn, showLastMessages } from '../render.js';
 import { seenPanels } from '../panels.js';
 import { followRehearsal } from '../rehearsal.js';
@@ -67,7 +67,19 @@ function define(): any {
         showNone(this: any, _e: Event, el: HTMLElement) { return this.showKinds(el.dataset.list, false); },
         editCard(this: any) { return openCard(this.selected); },
         makeCard(this: any) { return this.makeCard(); },
-        chatLook(this: any, _e: Event, el: HTMLElement) { return this.edit((b: Block) => { b.chat = { ...CHAT_LOOKS[el.dataset.look!] }; }); },
+        chatLook(this: any, _e: Event, el: HTMLElement) { return this.edit((b: Block) => {
+          const colors = linesFrom(CHAT_LOOKS[el.dataset.look!]);
+          b.chat = { ...CHAT_LOOKS[el.dataset.look!], lines: b.chat.lines };
+          // The order and the fonts of the lines are the GM's: a look only brings its colors.
+          b.lines = b.lines.map((l) => ({ ...l, color: colors.find((c) => c.part === l.part)!.color }));
+        }); },
+        lineUp(this: any, _e: Event, el: HTMLElement) {
+          return this.edit((b: Block) => {
+            b.lines = linesOf(b);
+            const i = Number(el.dataset.line);
+            if (i > 0) [b.lines[i - 1], b.lines[i]] = [b.lines[i], b.lines[i - 1]];
+          });
+        },
         barLook(this: any, _e: Event, el: HTMLElement) { return this.edit((b: Block) => { Object.assign(b.style, BAR_LOOKS[el.dataset.look!]); }); },
         undo(this: any) { return this.back('undo'); },
         redo(this: any) { return this.back('redo'); },
@@ -313,7 +325,7 @@ function define(): any {
         chosen: block?.fields.map((id: string) => ({ id, label: label(id) })),
         groups: catalogue(block?.fields), search: this.search,
         look: block && look(block.style, { box: block.kind !== 'chat' || !block.chat.custom, text: block.kind !== 'chat', labels: block.kind === 'data', grid: block.kind === 'data', bar: block.kind === 'data' && has(BAR_FIELDS), image: block.kind === 'data' && has(PICTURE_FIELDS), turns: block.kind === 'turns' }),
-        chat: block?.kind === 'chat' && chatLook(block.chat),
+        chat: block?.kind === 'chat' && chatLook(block),
         unsent: waiting, gone: obsGone(), sendState: !air.length ? '' : waiting ? game.i18n.format('SHOWRUNNER.Obs.Unsent', { count: waiting }) : t('Obs.UpToDate'),
         sendInfo: sent.scenes.length ? game.i18n.format(sent.at ? 'SHOWRUNNER.Obs.LastSent' : 'SHOWRUNNER.Obs.LastScene', { scene: sent.scenes[0], time: when(sent.at) }) : air.length ? t('Obs.NeverSent') : '',
         game: {
@@ -358,6 +370,12 @@ function define(): any {
       on('[name="sample"]', (i) => { this.sample = i.checked; void this.preview(); });
       on('[name="view"]', (i) => { this.closeUp = i.value === 'one'; void this.preview(); });
       on('[name="side"]', (i) => { this.side = i.value as 'content' | 'style'; void this.render(); });
+      on('[name="chatMode"]', (i) => void this.edit((b) => {
+        b.chat.custom = i.value !== 'foundry';
+        b.chat.lines = i.value === 'lines';
+        if (b.chat.lines && !b.lines.length) b.lines = linesFrom(b.chat);
+      }));
+      on('[name="pair"]', (i) => void this.edit((b) => { b.together = i.value === 'together'; }));
       on('.sr-right [data-save]', () => void this.saveForm());
       on('[name="observer"]', (i) => void writeObserver(i.value));
       on('[name="hideInterface"]', (i) => void writeHiding(i.checked));
@@ -422,6 +440,8 @@ function define(): any {
       const show = readTicks(form, 'show');
       const values = readForm(form);
       await this.edit((b) => {
+        // The form names the lines by their number, so they must be there.
+        if (b.chat.lines) b.lines = linesOf(b);
         for (const [name, value] of Object.entries(values)) foundry.utils.setProperty(b, name, value);
         if (actors) b.actors = actors;
         if (show) b.show = show as ShowKind[];

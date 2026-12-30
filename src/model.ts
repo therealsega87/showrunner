@@ -1,5 +1,5 @@
 /** The page OBS reads, and the rules that keep every piece in its place. No Foundry code here. */
-import { cleanShow, USUAL, type ShowKind } from './chat-kinds.js';
+import { cleanShow, ROLLS, USUAL, type ShowKind } from './chat-kinds.js';
 
 export const PAGE = { width: 1920, height: 1080 } as const;
 export const MIN_SIZE = 20;
@@ -88,6 +88,8 @@ export interface BlockStyle {
 /** Every part of Foundry's own chat card. Used only when "custom" is on. */
 export interface ChatStyle {
   custom: boolean;
+  /** With "custom": the rolls are written by us, line by line, and Foundry's card is not used at all. */
+  lines: boolean;
   gap: number;
   cardSides: (typeof CHOICES.cardSides)[number];
   cardColor: string; cardOpacity: number; cardBorder: number; cardBorderColor: string; cardRadius: number; cardPadding: number;
@@ -100,6 +102,23 @@ export interface ChatStyle {
   dieColor: string; dieText: string; criticalColor: string; fumbleColor: string;
   formula: boolean; portrait: boolean; time: boolean; die: boolean; tags: boolean; buttons: boolean;
 }
+
+export const LINE_PARTS = ['name', 'source', 'kind', 'formula', 'total', 'message'] as const;
+/** One line of a roll written by us: who, what caused it, the kind of roll, the formula and the result. */
+export interface ChatLine {
+  part: (typeof LINE_PARTS)[number];
+  on: boolean;
+  /** On the same row as the line before. */
+  beside: boolean;
+  font: string;
+  size: number;
+  weight: number;
+  color: string;
+  align: (typeof CHOICES.align)[number];
+  caps: boolean;
+}
+/** Every kind of roll that can have a name of the GM's own. */
+export const WORDS = [...ROLLS, 'healing'] as const;
 
 /** An element of a card: a stat, a fixed text or a plain box, wherever the GM puts it. Later ones are drawn on top. */
 export interface Item extends Rect {
@@ -142,6 +161,14 @@ export interface Block {
   show: ShowKind[];
   style: BlockStyle;
   chat: ChatStyle;
+  /** Chat only: in the order they are written. Empty until the GM chooses them. */
+  lines: ChatLine[];
+  /** Chat only: what to call each kind of roll. An empty one keeps ours. */
+  words: Record<string, string>;
+  /** Chat only: the attack and its damage in one box, or in two. */
+  together: boolean;
+  /** Chat only: seconds before a message leaves the stream. 0: never. */
+  fade: number;
   /** Cards only. */
   items: Item[];
   /** Cards only: character id, then element id. */
@@ -203,7 +230,7 @@ export const BAR_LOOKS: Record<string, Partial<BlockStyle>> = {
 };
 
 const LIGHT: ChatStyle = {
-  custom: false, gap: 6, cardSides: 'all',
+  custom: false, lines: false, gap: 6, cardSides: 'all',
   cardColor: '#ece8de', cardOpacity: 100, cardBorder: 0, cardBorderColor: '#8a7f6a', cardRadius: 6, cardPadding: 8, accent: 0, accentColor: '#7a1f1f',
   nameFont: 'Signika', nameSize: 18, nameColor: '#191813', titleFont: 'Signika', titleSize: 14, titleColor: '#4b4a44', textFont: 'Signika', textSize: 14, textColor: '#191813',
   rollColor: '#000000', rollOpacity: 8, rollBorder: 1, rollBorderColor: '#9f9a8c', rollRadius: 4, totalFont: 'Signika', totalSize: 22, totalColor: '#191813', totalAlign: 'center',
@@ -225,13 +252,27 @@ export const CHAT_LOOKS: Record<string, ChatStyle> = {
   },
 };
 
+/** The lines to start from, with the fonts and the colors the chat already has. */
+export function linesFrom(chat: ChatStyle): ChatLine[] {
+  const name = { font: chat.nameFont, size: chat.nameSize, color: chat.nameColor };
+  const title = { font: chat.titleFont, size: chat.titleSize, color: chat.titleColor };
+  const text = { font: chat.textFont, size: chat.textSize, color: chat.textColor };
+  const line = (part: ChatLine['part'], style: object, more: Partial<ChatLine> = {}): ChatLine =>
+    ({ part, on: true, beside: false, font: 'Signika', size: 16, weight: 400, color: '#191813', align: 'left', caps: false, ...style, ...more });
+  return [
+    line('name', name, { weight: 700 }), line('source', title, { weight: 600 }), line('kind', title), line('formula', text, { beside: true, align: 'center' }),
+    line('total', { font: chat.totalFont, size: chat.totalSize, color: chat.totalColor }, { beside: true, weight: 700, align: 'right' }), line('message', text),
+  ];
+}
+export const linesOf = (block: Block): ChatLine[] => (block.lines.length ? block.lines : linesFrom(block.chat));
+
 export function createBlock(kind: BlockKind, id: string, name: string): Block {
   const [width, height] = SIZES[kind];
   return {
     id, name, kind, width, height, sample: false,
     fields: [], actors: [], live: true, text: '', messages: 5, show: [...USUAL],
     style: { ...createStyle(), box: kind === 'chat' ? 'light' : 'none', weight: kind === 'text' || kind === 'turns' ? 400 : 700 },
-    chat: { ...LIGHT }, items: [], exceptions: {}, slots: {}, downGray: 100, downDark: 25,
+    chat: { ...LIGHT }, lines: [], words: {}, together: true, fade: 30, items: [], exceptions: {}, slots: {}, downGray: 100, downDark: 25,
   };
 }
 
@@ -382,6 +423,21 @@ export function cleanStyle(raw: unknown, base = createStyle()): BlockStyle {
   if (typeof v.numbers === 'boolean') old.barText = v.numbers ? 'full' : 'none';
   return cleanValues(raw, old, STYLE_LIMITS);
 }
+const LINE_LIMITS = { size: [6, 200], weight: [100, 900] } as const;
+/** Each part once. One that is missing goes last, so that a new version can add some. */
+function cleanLines(raw: unknown, chat: ChatStyle): ChatLine[] {
+  if (!Array.isArray(raw) || !raw.length) return [];
+  const base = linesFrom(chat);
+  const lines: ChatLine[] = [];
+  for (const one of raw) {
+    const start = base.find((l) => isObject(one) && l.part === one.part);
+    if (start && !lines.some((l) => l.part === start.part)) lines.push({ ...cleanValues(one, start, LINE_LIMITS), part: start.part });
+  }
+  return [...lines, ...base.filter((l) => !lines.some((x) => x.part === l.part))];
+}
+const cleanWords = (raw: unknown): Record<string, string> =>
+  Object.fromEntries(WORDS.map((kind) => [kind, isObject(raw) && typeof raw[kind] === 'string' ? (raw[kind] as string).trim().slice(0, 60) : '']).filter(([, word]) => word));
+
 export const cleanChat = (raw: unknown): ChatStyle => cleanValues(raw, LIGHT, CHAT_LIMITS);
 
 /** Elements can be tiny, and may stick out, but some of them always stays on the card. */
@@ -482,6 +538,11 @@ export function cleanBlock(raw: unknown): Block | null {
     show: cleanShow(raw.show, raw.rollsOnly),
     style: cleanStyle(raw.style, base.style),
     chat: cleanChat(raw.chat),
+    lines: cleanLines(raw.lines, cleanChat(raw.chat)),
+    words: cleanWords(raw.words),
+    together: raw.together !== false,
+    // An overlay made before 0.8.0 keeps its messages until the GM asks otherwise.
+    fade: whole(raw.fade, 0, 600, 0),
   };
 }
 

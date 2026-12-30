@@ -1,7 +1,7 @@
 import { loadFonts } from './fonts.js';
 import { followRehearsal } from './rehearsal.js';
 import { type Piece } from './model.js';
-import { patchData, renderPiece, showCurrentTurn, showLastMessages } from './render.js';
+import { fadeMessages, hear, patchData, renderPiece, showCurrentTurn, showLastMessages } from './render.js';
 import { onStoreChange, readAvatars, readAir } from './store.js';
 
 /** /stream?showrunner is ours. A plain /stream stays Foundry's, so other modules keep working. */
@@ -54,7 +54,7 @@ export function startStreamPage(): void {
       for (const piece of pieces.filter(wanted)) {
         let next: HTMLElement;
         try {
-          next = await renderPiece(piece, data.refresh);
+          next = await renderPiece(piece, data.refresh, { onAir: true });
         } catch (error) {
           // One broken piece must not take the others off the air.
           console.error(`Showrunner | "${piece.block.name}" could not be drawn`, error);
@@ -66,7 +66,7 @@ export function startStreamPage(): void {
         if (old && same && piece.actorId && patchData(old, next)) continue;
         if (old) old.replaceWith(next);
         else host.append(next);
-        if (piece.block.kind === 'chat') showLastMessages(next);
+        if (piece.block.kind === 'chat') { showLastMessages(next); fadeMessages(next, piece); }
         if (piece.block.kind === 'turns') showCurrentTurn(next);
       }
     } catch (error) {
@@ -95,6 +95,8 @@ export function startStreamPage(): void {
   for (const name of ['createActor', 'updateActor', 'deleteActor']) Hooks.on(name, markActor);
   // The player's name can be on a piece, and it changes with the user or with the character assigned to it.
   Hooks.on('updateUser', () => { for (const { actorId } of readAir().pieces) mark(actorId ?? undefined); });
+  Hooks.on('createChatMessage', (message: any) => hear(message.id));
+  Hooks.on('updateChatMessage', (message: any, change: any) => { if (change.rolls) hear(message.id); });
   for (const action of ['create', 'update', 'delete']) {
     Hooks.on(`${action}Item`, (item: any) => markActor(item.actor));
     Hooks.on(`${action}ActiveEffect`, (effect: any) => markActor(effect.parent?.documentName === 'Item' ? effect.parent.actor : effect.parent));

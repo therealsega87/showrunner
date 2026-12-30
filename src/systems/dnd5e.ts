@@ -37,6 +37,15 @@ export const dnd5e: SystemAdapter = {
     ...Array.from({ length: 9 }, (_, i) => ({ ...field(`slots.${i + 1}`, 'Spells', 'Slots', String(i + 1)), label: game.i18n.format('SHOWRUNNER.Field.Slots', { level: i + 1 }) })),
     field('slots.pact', 'Spells', 'PactSlots', 'PACT'),
   ],
+  rolled(message) {
+    const { skill, tool, ability, type } = message.system ?? {};
+    const old = message.flags?.dnd5e?.roll ?? {};
+    const config = CONFIG.DND5E ?? {};
+    if (type === 'initiative') return '';
+    const toolId = tool ?? old.toolId;
+    const label = config.skills?.[skill ?? old.skillId]?.label ?? (toolId && game.dnd5e?.documents?.Trait?.keyLabel?.(`tool:${toolId}`)) ?? config.abilities?.[ability ?? old.abilityId ?? old.ability]?.label;
+    return label ? game.i18n.localize(label) : '';
+  },
   down(actor) {
     const hp = actor.system?.attributes?.hp;
     const max = hp?.effectiveMax ?? hp?.max;

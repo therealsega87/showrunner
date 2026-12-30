@@ -27,6 +27,8 @@ export interface SystemAdapter {
   read(actor: any, fieldId: string): Value | null;
   /** At 0 hit points, or whatever the system calls out of action. */
   down(actor: any): boolean;
+  /** What a check or a save is about, such as "Perception", when the message knows. */
+  rolled?(message: any): string;
 }
 
 export const PATH_PREFIX = 'path:';

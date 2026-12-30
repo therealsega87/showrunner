@@ -63,7 +63,7 @@ Show a picture to your players and it appears on stream too, where you want it, 
 ## 🔒 Made to be live
 
 - **Your secrets stay yours.** Whispers, secret rolls and hidden combatants don't go on stream.
-- **You choose the rolls.** Attacks but not damage, saves but not chatter. It reads the cards of **Midi-QOL** and the group rolls of **Flash Rolls 5e** too.
+- **You choose the rolls.** Attacks but not damage, saves but not chatter, written line by line in your fonts and gone when you say. It reads the cards of **Midi-QOL** and the group rolls of **Flash Rolls 5e** too.
 - **Groups take one row** in the turn order, also the bands of [Minion!](https://github.com/therealsega87/minion-bang).
 - **If the connection drops**, the last picture stays on air and the pages in OBS keep trying.
 

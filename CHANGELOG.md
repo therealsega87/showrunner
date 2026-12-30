@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- **A chat written line by line.** Choose **Lines** in the style of a chat overlay: who rolls, what caused it (weapon, spell, skill), the kind of roll, the formula and the result. Each line has its own font, size, weight, color and alignment, can be hidden or moved, and can share a row with the one above. Foundry's card is not used, so another module cannot change how it looks.
+- **Attack and damage together or separate**, also when the system writes them in two messages.
+- **Your own names for the rolls**, for example in the language of your stream.
+- **Messages fade out**, from a second to ten minutes after their last roll. New chat overlays start from 30 seconds. The ones you already have keep their messages: set **Fade Out After** to change it.
+
 ## 0.7.2
 
 - **Fixed: rolls made with Midi-QOL had no result on stream** when the chat has its own style and the buttons are hidden. The attack and the damage are now two messages in your style, each with its result.

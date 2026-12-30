@@ -336,7 +336,6 @@
     },
     "Chat": {
       "Hint": "These are Foundry's own messages.",
-      "Custom": "Customize every part",
       "Sample": "Show sample messages",
       "SampleHint": "Only here in the preview.",
       "Card": "Message Box",
@@ -370,7 +369,17 @@
       "List": {
         "rolls": "Rolls",
         "notes": "Messages"
-      }
+      },
+      "Mode": "Messages Drawn As",
+      "Lines": "Lines of a Roll",
+      "Pair": "Attack and Damage",
+      "ShowLine": "Show this line",
+      "Beside": "On the same row as the line above",
+      "Caps": "Capital letters",
+      "Words": "Names of the Rolls",
+      "WordsHint": "Leave empty to keep the usual name.",
+      "Fade": "Fade Out After (s)",
+      "FadeHint": "0: never. Up to 600 seconds. Counted from the last roll of the message, and only on stream: here they stay."
     },
     "Card": {
       "Title": "Card Editor",
@@ -736,6 +745,33 @@
           "Text": "Tick this and Setup opens by itself when you enter the world and something is missing."
         }
       }
+    },
+    "ChatMode": {
+      "foundry": "Foundry",
+      "styled": "Styled",
+      "lines": "Lines"
+    },
+    "Pair": {
+      "together": "Together",
+      "separate": "Separate"
+    },
+    "Line": {
+      "name": "Name",
+      "source": "Cause",
+      "kind": "Kind of Roll",
+      "formula": "Formula",
+      "total": "Result",
+      "message": "Written Message"
+    },
+    "Rolled": {
+      "attack": "Attack",
+      "damage": "Damage",
+      "healing": "Healing",
+      "save": "Saving Throw",
+      "check": "Check",
+      "initiative": "Initiative",
+      "otherRoll": "Roll",
+      "hitPoints": "Hit Points"
     }
   }
 }

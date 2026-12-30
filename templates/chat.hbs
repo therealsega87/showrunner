@@ -1,7 +1,32 @@
+<div class="form-group sr-stacked"><label>{{localize "SHOWRUNNER.Chat.Mode"}}</label>{{> "modules/showrunner/templates/seg.hbs" name="chatMode" options=chat.modes value=chat.mode}}</div>
 <div class="sr-group"><h4>{{localize "SHOWRUNNER.Look.StartFrom"}}</h4>
 <div class="sr-samples sr-three">{{#each chat.looks}}<button type="button" data-action="chatLook" data-look="{{value}}"><span class="sr-chat-sample" style="background: {{card}}; color: {{text}}; border-left-color: {{accent}}">Akra<b style="color: {{total}}">24</b></span><span>{{label}}</span></button>{{/each}}</div>
-<p class="hint">{{localize "SHOWRUNNER.Chat.Hint"}}</p></div>
-<label class="checkbox"><input type="checkbox" name="chat.custom" {{checked chat.style.custom}} data-save> <span>{{localize "SHOWRUNNER.Chat.Custom"}}</span></label>
+{{#if (eq chat.mode "foundry")}}<p class="hint">{{localize "SHOWRUNNER.Chat.Hint"}}</p>{{/if}}</div>
+{{#if (eq chat.mode "lines")}}
+<div class="sr-group"><h4>{{localize "SHOWRUNNER.Chat.Lines"}}</h4>
+<div class="form-group sr-stacked"><label>{{localize "SHOWRUNNER.Chat.Pair"}}</label>{{> "modules/showrunner/templates/seg.hbs" name="pair" options=chat.pairs value=chat.together}}</div>
+{{#each chat.lines}}
+<details data-keep="line-{{part}}" class="{{#unless on}}sr-off{{/unless}}"><summary>{{name}}</summary>
+<div class="sr-chosen"><label class="checkbox"><input type="checkbox" name="lines.{{i}}.on" {{checked on}} data-save> <span>{{localize "SHOWRUNNER.Chat.ShowLine"}}</span></label>
+{{#unless first}}<button type="button" class="icon fa-solid fa-arrow-up" data-action="lineUp" data-line="{{i}}" data-tooltip aria-label="{{localize "SHOWRUNNER.Block.Up"}}"></button>{{/unless}}</div>
+{{#unless first}}<label class="checkbox"><input type="checkbox" name="lines.{{i}}.beside" {{checked beside}} data-save> <span>{{localize "SHOWRUNNER.Chat.Beside"}}</span></label>{{/unless}}
+<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Font"}}</label><div class="form-fields"><select name="lines.{{i}}.font" data-save>{{selectOptions fonts selected=font valueAttr="value" labelAttr="label"}}</select></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Block.FontSize"}}</label><div class="form-fields"><input type="number" name="lines.{{i}}.size" value="{{size}}" min="6" max="200" data-save></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Weight"}}</label><div class="form-fields"><select name="lines.{{i}}.weight" data-save>{{selectOptions weights selected=weight valueAttr="value" labelAttr="label"}}</select></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Color"}}</label><div class="form-fields"><color-picker name="lines.{{i}}.color" value="{{color}}" data-save></color-picker></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Align"}}</label><div class="form-fields"><select name="lines.{{i}}.align" data-save>{{selectOptions aligns selected=align valueAttr="value" labelAttr="label"}}</select></div></div>
+<label class="checkbox"><input type="checkbox" name="lines.{{i}}.caps" {{checked caps}} data-save> <span>{{localize "SHOWRUNNER.Chat.Caps"}}</span></label>
+</details>
+{{/each}}
+</div>
+<details data-keep="chat-words"><summary>{{localize "SHOWRUNNER.Chat.Words"}}</summary>
+<p class="hint">{{localize "SHOWRUNNER.Chat.WordsHint"}}</p>
+{{#each chat.words}}<div class="form-group"><label>{{usual}}</label><div class="form-fields"><input type="text" name="words.{{kind}}" value="{{value}}" placeholder="{{usual}}" maxlength="60" data-save></div></div>{{/each}}
+</details>
+<label class="checkbox"><input type="checkbox" name="chat.portrait" {{checked chat.style.portrait}} data-save> <span>{{localize "SHOWRUNNER.Chat.Portrait"}}</span></label>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Chat.Critical"}}</label><div class="form-fields"><color-picker name="chat.criticalColor" value="{{chat.style.criticalColor}}" data-save></color-picker></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Chat.Fumble"}}</label><div class="form-fields"><color-picker name="chat.fumbleColor" value="{{chat.style.fumbleColor}}" data-save></color-picker></div></div>
+{{/if}}
 {{#if chat.style.custom}}
 <details data-keep="chat-card"><summary>{{localize "SHOWRUNNER.Chat.Card"}}</summary>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Look.Fill"}}</label><div class="form-fields"><color-picker name="chat.cardColor" value="{{chat.style.cardColor}}" data-save></color-picker></div></div>
@@ -15,6 +40,7 @@
 <div class="form-group"><label>{{localize "SHOWRUNNER.Chat.Accent"}}</label><div class="form-fields"><input type="number" name="chat.accent" value="{{chat.style.accent}}" min="0" max="40" data-save></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Chat.AccentColor"}}</label><div class="form-fields"><color-picker name="chat.accentColor" value="{{chat.style.accentColor}}" data-save></color-picker></div></div>
 </details>
+{{#if (eq chat.mode "styled")}}
 <details data-keep="chat-name"><summary>{{localize "SHOWRUNNER.Chat.Name"}}</summary>
 <label class="checkbox"><input type="checkbox" name="chat.portrait" {{checked chat.style.portrait}} data-save> <span>{{localize "SHOWRUNNER.Chat.Portrait"}}</span></label>
 <label class="checkbox"><input type="checkbox" name="chat.time" {{checked chat.style.time}} data-save> <span>{{localize "SHOWRUNNER.Chat.Time"}}</span></label>
@@ -53,4 +79,5 @@
 <div class="form-group"><label>{{localize "SHOWRUNNER.Chat.DieColor"}}</label><div class="form-fields"><color-picker name="chat.dieColor" value="{{chat.style.dieColor}}" data-save></color-picker></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Chat.DieText"}}</label><div class="form-fields"><color-picker name="chat.dieText" value="{{chat.style.dieText}}" data-save></color-picker></div></div>
 </details>
+{{/if}}
 {{/if}}

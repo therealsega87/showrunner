@@ -1,5 +1,5 @@
 /** Overlays in a file, to keep a copy or to bring them to another world. No Foundry code here. */
-import { cleanImages, cleanPage, isObject, letters, type Block, type PageData, type Rect, type SharedImages } from './model.js';
+import { cleanImages, cleanPage, isObject, letters, linesOf, type Block, type PageData, type Rect, type SharedImages } from './model.js';
 
 const TYPE = 'showrunner-graphics';
 const FORMAT = 1;
@@ -100,6 +100,6 @@ export function merge(data: PageData, incoming: { blocks: Block[]; places: Recor
 
 export const fontsOf = (blocks: Block[]): string[] => [...new Set(blocks.flatMap((b) => [
   ...(b.kind === 'card' ? b.items.map((i) => i.style.font) : b.kind === 'chat' ? [] : [b.style.font]),
-  ...(b.kind === 'chat' && b.chat.custom ? [b.chat.nameFont, b.chat.titleFont, b.chat.textFont, b.chat.totalFont] : []),
+  ...(b.kind === 'chat' && b.chat.custom ? b.chat.lines ? linesOf(b).filter((l) => l.on).map((l) => l.font) : [b.chat.nameFont, b.chat.titleFont, b.chat.textFont, b.chat.totalFont] : []),
 ]))];
 export const picturesOf = (blocks: Block[]): string[] => [...new Set(blocks.flatMap((b) => b.items.map((i) => i.image)).filter(Boolean))];

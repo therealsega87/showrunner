@@ -1,5 +1,5 @@
 import { allFonts } from '../fonts.js';
-import { BAR_LOOKS, CHAT_LOOKS, CHOICES, type BlockStyle, type ChatStyle } from '../model.js';
+import { BAR_LOOKS, CHAT_LOOKS, CHOICES, linesOf, WORDS, type Block, type BlockStyle } from '../model.js';
 import { sampleBar } from '../render.js';
 import { MODULE_ID } from '../store.js';
 import { t } from '../systems/adapter.js';
@@ -14,18 +14,24 @@ const fontChoices = (current: string[]): Choice[] => [...new Set([...allFonts(),
 
 const WEIGHTS = { 300: 'light', 400: 'normal', 600: 'semibold', 700: 'bold', 900: 'black' } as const;
 
+const weightChoices = (current: number): object[] => [...Object.entries(WEIGHTS).map(([value, key]) => ({ value: Number(value), label: t(`Weight.${key}`) })), ...(current in WEIGHTS ? [] : [{ value: current, label: String(current) }])];
+
 export interface Shown { box?: boolean; text?: boolean; labels?: boolean; grid?: boolean; bar?: boolean; image?: boolean; turns?: boolean }
 /** What look.hbs needs. show says which options make sense for what is being changed. */
 export const look = (style: BlockStyle, show: Shown): object => ({
   // A bar without numbers has no text at all.
   style, show: { ...show, text: show.text && (!show.bar || show.labels || style.barText !== 'none'), title: show.bar || show.turns || show.image },
-  weights: [...Object.entries(WEIGHTS).map(([value, key]) => ({ value: Number(value), label: t(`Weight.${key}`) })), ...(style.weight in WEIGHTS ? [] : [{ value: style.weight, label: String(style.weight) }])],
+  weights: weightChoices(style.weight),
   choices: { ...Object.fromEntries((Object.keys(CHOICES) as (keyof typeof CHOICES)[]).map((key) => [key, choices(key)])), font: fontChoices([style.font]) },
   barAligns: style.barText !== 'none' && style.shape === 'bar',
   barLooks: show.bar ? Object.keys(BAR_LOOKS).map((value) => ({ value, label: t(`BarLooks.${value}`), sample: sampleBar(BAR_LOOKS[value]) })) : [],
 });
 
-export const chatLook = (style: ChatStyle): object => ({
+export const chatLook = (block: Block, style = block.chat): object => ({
+  mode: !style.custom ? 'foundry' : style.lines ? 'lines' : 'styled', modes: ['foundry', 'styled', 'lines'].map((value) => ({ value, label: t(`ChatMode.${value}`) })),
+  together: block.together ? 'together' : 'separate', pairs: ['together', 'separate'].map((value) => ({ value, label: t(`Pair.${value}`) })),
+  lines: linesOf(block).map((line, i) => ({ ...line, i, name: t(`Line.${line.part}`), first: !i, weights: weightChoices(line.weight), aligns: choices('align'), fonts: fontChoices([line.font]) })),
+  words: WORDS.map((kind) => ({ kind, value: block.words[kind] ?? '', usual: t(`Rolled.${kind}`) })),
   style, looks: Object.entries(CHAT_LOOKS).map(([value, c]) => ({ value, label: t(`Chat.Looks.${value}`), card: c.cardColor, text: c.textColor, total: c.totalColor, accent: c.accent ? c.accentColor : 'transparent' })),
   choices: { cardSides: choices('cardSides'), totalAlign: choices('totalAlign'), font: fontChoices([style.nameFont, style.titleFont, style.textFont, style.totalFont]) },
 });

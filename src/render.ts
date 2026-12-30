@@ -1,10 +1,11 @@
 import { customAvatar } from './avatar.js';
 import { sampleMessages } from './chat-sample.js';
 import { tidyFormula } from './formula.js';
-import { createStyle, FIXED_BOX, FIXED_IMAGE, FIXED_TEXT, itemsFor, slotOf, type BlockStyle, type ChatStyle, type Piece } from './model.js';
-import { PATH_PREFIX, rehearsal, type Value } from './systems/adapter.js';
+import { createStyle, FIXED_BOX, FIXED_IMAGE, FIXED_TEXT, itemsFor, linesOf, slotOf, type BlockStyle, type ChatStyle, type Piece } from './model.js';
+import { PATH_PREFIX, rehearsal, t, type Value } from './systems/adapter.js';
 import { adapter } from './systems/index.js';
-import { midiHides, sortMessage, verdict, type Sorted } from './chat-kinds.js';
+import { midiHides, midiHidesSave, sortMessage, verdict, type Sorted } from './chat-kinds.js';
+import { pack, rowsOf, timeLeft, type Entry } from './roll-lines.js';
 import { isPublic } from './secrets.js';
 import { personOf, SAMPLE_TURNS } from './samples.js';
 import { turnRows } from './turns.js';
@@ -38,7 +39,7 @@ function dress(element: HTMLElement, style: BlockStyle): void {
 }
 
 /** What the editor asks for: made-up messages, or a card as if it were in that state. */
-export interface View { sample?: boolean; state?: 'normal' | 'turn' | 'down' }
+export interface View { sample?: boolean; onAir?: boolean; state?: 'normal' | 'turn' | 'down' }
 
 /** The fight on air. A fight only prepared, or not started, changes nothing. */
 const fight = (): any => game.combats?.find((c: any) => c.active && c.started);
@@ -66,7 +67,10 @@ export async function renderPiece(piece: Piece, refresh = 0, view: View = {}): P
     // Foundry and the systems style messages only inside a "chat-log".
     element.classList.add('chat-log');
     if (block.chat.custom) dressChat(element, block.chat);
-    await renderChat(element, piece, refresh, !!view.sample || block.sample);
+    const sample = !!view.sample || block.sample;
+    const messages = sample ? await sampleMessages() : game.messages.contents.filter((m: any) => isPublic(m) && (!view.onAir || (block.chat.custom && block.chat.lines) || left(piece, rolledAt(m)) > 0));
+    if (block.chat.custom && block.chat.lines) await renderLines(element, piece, refresh, messages, !!view.onAir);
+    else await renderChat(element, piece, refresh, messages.filter((m: any) => !m.flags?.showrunner?.pair));
   }
   return element;
 }
@@ -287,6 +291,16 @@ function addPortrait(card: HTMLElement, message: any, refresh: number): void {
   card.prepend(img);
 }
 
+/**
+ * When each message arrived, or got a new roll: Midi-QOL adds the damage to a message already in the chat. Read from the clock
+ * of this page, because the one of the server can be different and game.time.serverTime is not a date.
+ */
+const heard = new Map<string, number>();
+export const hear = (id: string): void => { heard.set(id, Date.now()); };
+/** A message from before this page was opened has only the time written on it. */
+const rolledAt = (message: any): number => heard.get(message.id) ?? Math.min(message.timestamp ?? 0, Date.now());
+const left = (piece: Piece, at: number): number => (piece.block.live ? timeLeft(at, piece.block.fade, Date.now()) : Infinity);
+
 /** Read from Foundry: on /stream Midi-QOL never gets to "ready", and has no configSettings() to ask. */
 function midiSettings(): any {
   try { return game.settings.get('midi-qol', 'ConfigSettings') ?? null; } catch { return null; }
@@ -310,10 +324,9 @@ function partsOf(message: any, sorted: Sorted, show: readonly string[], midi: an
   });
 }
 
-async function renderChat(element: HTMLElement, piece: Piece, refresh: number, sample: boolean): Promise<void> {
+async function renderChat(element: HTMLElement, piece: Piece, refresh: number, all: any[]): Promise<void> {
   const { messages, show, style, chat } = piece.block;
   const theme = style.box === 'light' ? 'theme-light' : 'theme-dark';
-  const all = sample ? await sampleMessages() : game.messages.contents.filter((m: any) => isPublic(m));
   const midi = game.modules.get('midi-qol')?.active ? midiSettings() : {};
   const wanted = all.map((message: any) => {
     const sorted = sortMessage(message);
@@ -337,16 +350,125 @@ async function renderChat(element: HTMLElement, piece: Piece, refresh: number, s
           const source = game.messages.get((summary as HTMLElement).dataset.messageId);
           if (!source || !isPublic(source) || verdict(sortMessage(source), show) === 'none') summary.remove();
         }
+        // Foundry leaves them out for a player, but the page can be open as a GM.
+        card.querySelectorAll('section.secret:not(.revealed)').forEach((secret: Element) => secret.remove());
         card.classList.remove('theme-light', 'theme-dark');
         card.classList.add('themed', theme);
         // Foundry and other modules write the player's color on the message itself, over any style.
         if (chat.custom) card.style.removeProperty('border-color');
         if (chat.custom && chat.formula) addFormula(card, part);
         if (chat.custom && chat.portrait) addPortrait(card, message, refresh);
+        card.dataset.at = String(rolledAt(message));
         element.append(card);
       }
     } catch (error) {
       console.warn('Showrunner | A chat message could not be drawn', error);
     }
+  }
+}
+
+const bare = (html: string): string => {
+  const page = new DOMParser().parseFromString(html, 'text/html');
+  page.querySelectorAll('section.secret:not(.revealed), script, style').forEach((e) => e.remove());
+  page.querySelectorAll('p, br, div, li').forEach((e) => e.append(' '));
+  return (page.body.textContent ?? '').replace(/\s+/g, ' ').trim();
+};
+
+/** The name as Foundry writes it on the message: other modules hide who a monster is there, and nowhere else. */
+async function nameOn(message: any): Promise<{ name: string; card: HTMLElement | null }> {
+  try {
+    const card = await message.renderHTML({ canDelete: false });
+    const sender = card.querySelector('.message-sender .title') ?? card.querySelector('.message-sender');
+    return { name: sender?.textContent?.trim() || message.alias || '', card };
+  } catch {
+    return { name: message.alias ?? '', card: null };
+  }
+}
+
+function ruleOfSaves(message: any, midi: any): boolean {
+  const card = game.messages.get(message.system?.origin?.id ?? message.flags?.dnd5e?.originatingMessage);
+  const byPlayer = (m: any): boolean => !!(m.speakerActor ?? game.actors.get(m.speaker?.actor))?.hasPlayerOwner;
+  let challenge = 'none';
+  try { challenge = game.settings.get('dnd5e', 'challengeVisibility'); } catch { /* Another system. */ }
+  return midiHidesSave({ byPlayer: byPlayer(message), against: card?.flags?.['midi-qol'] ? { byPlayer: byPlayer(card) } : null }, midi, challenge);
+}
+
+/** Our own boxes, line by line. Nothing of Foundry's card is used, so no other module can change them. */
+async function renderLines(element: HTMLElement, piece: Piece, refresh: number, all: any[], onAir: boolean): Promise<void> {
+  const { block } = piece;
+  const midi = game.modules.get('midi-qol')?.active ? midiSettings() : {};
+  const shown: Entry[] = [];
+  const whole = new Map<string, HTMLElement>();
+  const from = new Map<string, any>();
+  // A few more than needed: two of them may share a box.
+  const wanted = all.map((message) => ({ message, sorted: sortMessage(message) })).filter(({ sorted }) => verdict(sorted, block.show) !== 'none').slice(-block.messages * 3);
+  for (const { message, sorted } of wanted) {
+    const kinds = [...sorted.rolls].filter(([kind]) => block.show.includes(kind) && !midiHides(message, kind, midi) && !(kind === 'save' && ruleOfSaves(message, midi)));
+    if (sorted.rolls.size && !kinds.length) continue;
+    const { name, card } = await nameOn(message);
+    const written = sorted.kinds.has('text');
+    // "Dagger - Attack Roll": the kind of roll has its own line.
+    const flavor = bare(message.flavor ?? '').replace(/\s*[-–:]\s*(attack|damage|healing)( roll)?$/i, '');
+    const item = message.getAssociatedItem?.()?.name ?? '';
+    // Sample messages have no id.
+    const id = message.id ?? `sample${from.size}`;
+    from.set(id, message);
+    // A group roll of Flash Rolls 5e keeps its rolls to itself: only its own card can show them.
+    if (!sorted.rolls.size && !written && !sorted.kinds.has('card') && card) whole.set(id, card);
+    shown.push({
+      id, name, at: rolledAt(message), actor: message.speaker?.actor ?? message.speaker?.alias ?? '',
+      source: written ? '' : item || adapter().rolled?.(message) || (sorted.kinds.has('initiative') ? '' : flavor),
+      text: written ? bare(message.content ?? '') : '',
+      origin: message.system?.origin?.id ?? message.flags?.dnd5e?.originatingMessage ?? message.id ?? '',
+      rolls: kinds.map(([kind, rolls]) => {
+        const d20 = kind === 'attack' ? rolls.find((r) => r.isCritical || r.isFumble) : null;
+        return {
+          kind: kind === 'damage' && rolls.every((r) => r.options?.rollType === 'healing') ? 'healing' as const : kind,
+          formula: rolls.map(tidyFormula).filter(Boolean).join(kind === 'damage' ? ' + ' : ' / '), total: kind === 'damage' ? String(rolls.reduce((sum, r) => sum + (Number(r.total) || 0), 0)) : rolls.map((r) => r.total).join(' / '),
+          mark: d20 ? (d20.isCritical ? 'critical' as const : 'fumble' as const) : '' as const,
+        };
+      }),
+    });
+  }
+  const lines = linesOf(block);
+  const word = (kind: string): string => block.words[kind] || t(`Rolled.${kind}`);
+  // Their time is checked now and not before: an attack stays as long as the damage that came later.
+  for (const entry of pack(shown, block.together).filter((e) => !onAir || left(piece, e.at) > 0).slice(-block.messages)) {
+    const box = make('div', 'sr-roll');
+    box.dataset.at = String(entry.at);
+    const card = whole.get(entry.id);
+    if (card) {
+      card.classList.add('themed');
+      box.append(card.querySelector('.message-content') ?? card);
+    }
+    for (const row of rowsOf(entry, lines, word)) {
+      const line = make('div', `sr-line${row.first ? ' sr-next' : ''}`);
+      for (const { line: look, text, mark } of row.cells) {
+        const cell = make('span', `sr-part${mark ? ` sr-${mark}` : ''}`, text);
+        cell.dataset.part = look.part;
+        Object.assign(cell.style, { fontFamily: font(look.font), fontSize: `${look.size}px`, fontWeight: String(look.weight), color: mark ? '' : look.color, textAlign: look.align, textTransform: look.caps ? 'uppercase' : 'none' });
+        line.append(cell);
+      }
+      box.append(line);
+    }
+    if (block.chat.portrait) addPortrait(box, from.get(entry.id), refresh);
+    if (box.childElementCount) element.append(box);
+  }
+}
+
+/** Takes each message off the stream when its time is over. Call it when the piece is on the page. */
+export function fadeMessages(chat: HTMLElement, piece: Piece): void {
+  if (!piece.block.live || !piece.block.fade) return;
+  for (const card of chat.querySelectorAll<HTMLElement>(':scope > [data-at]')) {
+    setTimeout(() => {
+      // Drawn again in the meantime: the new one has its own clock.
+      if (!card.isConnected) return;
+      card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: 'ease-in', fill: 'forwards' }).onfinish = () => {
+        const height = card.offsetHeight;
+        card.style.overflow = 'hidden';
+        // The others move up gently instead of jumping.
+        card.animate([{ height: `${height}px`, minHeight: '0' }, { height: '0', minHeight: '0', padding: '0', borderWidth: '0' }], { duration: 250, easing: 'ease-out' }).onfinish = () => card.remove();
+      };
+    }, Math.max(0, timeLeft(Number(card.dataset.at), piece.block.fade, Date.now())));
   }
 }

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { NOTES, ROLLS } from '../src/chat-kinds.js';
-import { BAR_LOOKS, CHAT_LOOKS, CHOICES, KINDS } from '../src/model.js';
+import { BAR_LOOKS, CHAT_LOOKS, CHOICES, KINDS, LINE_PARTS, WORDS } from '../src/model.js';
 
 const root = new URL('../', import.meta.url);
 const read = (file: string): string => readFileSync(new URL(file, root), 'utf8');
@@ -21,7 +21,7 @@ it('has a name for every choice', () => {
   const wanted = [
     ...Object.entries(CHOICES).filter(([key]) => key !== 'when').flatMap(([key, list]) => list.map((v) => `${name(key)}.${v}`)),
     ...CHOICES.when.map((v) => `Card.When.${v}`), ...KINDS.map((k) => `Kind.${k}`), ...[...KINDS, 'avatar', 'hpBar', 'ac'].map((k) => `About.${k}`),
-    ...[...ROLLS, ...NOTES].map((k) => `Show.${k}`), ...Object.keys(BAR_LOOKS).map((k) => `BarLooks.${k}`), ...Object.keys(CHAT_LOOKS).map((k) => `Chat.Looks.${k}`),
+    ...[...ROLLS, ...NOTES].map((k) => `Show.${k}`), ...LINE_PARTS.map((k) => `Line.${k}`), ...WORDS.map((k) => `Rolled.${k}`), ...Object.keys(BAR_LOOKS).map((k) => `BarLooks.${k}`), ...Object.keys(CHAT_LOOKS).map((k) => `Chat.Looks.${k}`),
   ];
   expect(wanted.filter((key) => typeof text(key) !== 'string')).toEqual([]);
 });
