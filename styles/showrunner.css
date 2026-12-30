@@ -158,10 +158,12 @@ body.sr-own-images .image-popout { display: none !important; }
 .sr-path input { min-width: 0; }
 .sr-crops td, .sr-crops th { padding: 3px 8px; }
 .sr-crops td:not(:first-child), .sr-crops th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
-.sr-avatar { display: flex; align-items: baseline; gap: 6px; opacity: 0.75; }
+.sr-avatar { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; opacity: 0.75; }
 .sr-avatar.found { opacity: 1; }
 .sr-avatar.found i { color: #4fae5b; }
-.sr-avatar code { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: text; }
+.sr-avatar > i { flex: 0 0 1.25em; }
+.sr-avatar small { flex: 1 0 100%; padding-left: calc(1.25em + 6px); }
+.sr-avatar code { flex: 1 1 0; min-width: 0; white-space: normal !important; overflow-wrap: anywhere; user-select: text; }
 .sr-warning { color: var(--color-level-warning, #e8a22e); }
 .sr-crop-copy { display: flex; gap: 8px; }
 .sr-camera-body { display: flex; flex-direction: column; gap: 8px; }

@@ -15,6 +15,7 @@
 - A list of the panels other modules leave on the observer's page, to hide with a tick.
 - A notice names the tokens not linked to their character.
 - **Every font of Foundry** can be chosen: its own, the ones you add in Additional Fonts, and those of the system and the modules.
+- Fixed: avatar folders outside User Data were not found, for example the ones of a host such as Sqyre.
 - Fixed: fonts added in Foundry did not reach the overlays in OBS.
 - Fixed: the light and dark chat backgrounds did not change when another module restyled the chat.
 - Fixed: a mistake in Also Hide showed everything again.

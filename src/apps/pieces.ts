@@ -223,9 +223,11 @@ function define(): any {
       root.querySelectorAll('[data-save]').forEach((input) => input.addEventListener('change', () => void this.saveForm()));
       // The picker reports every key typed: wait until the path is complete.
       root.querySelector('[name="avatarFolder"]')?.addEventListener('change', (event) => {
-        const { value } = event.target as HTMLInputElement;
+        const { value, picker } = event.currentTarget as any;
+        // Only when this very path was picked there: one typed later may be anywhere.
+        const picked = picker?.request === value || picker?.target === value ? picker : null;
         clearTimeout(this.typing);
-        this.typing = window.setTimeout(() => void this.setFolder(value), 700);
+        this.typing = window.setTimeout(() => void this.setFolder(value, picked?.activeSource, picked?.source?.bucket), 700);
       });
       const search = root.querySelector('[name="search"]') as HTMLInputElement | null;
       search?.addEventListener('input', () => { this.search = search.value; filterCatalogue(root, search.value); });
@@ -259,8 +261,8 @@ function define(): any {
 
     typing = 0;
 
-    async setFolder(folder: string): Promise<void> {
-      await writeAvatarFolder(folder);
+    async setFolder(folder: string, source?: string, bucket?: string): Promise<void> {
+      await writeAvatarFolder(folder, source, bucket);
       await this.refreshAll();
       if (!avatarFolderFound()) await writeAvatars({});
       if (!avatarFolderFound()) ui.notifications.warn(t('Avatar.NoFolder'));

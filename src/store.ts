@@ -21,6 +21,7 @@ export function registerStore(): void {
   register('page', { type: Object, default: emptyPage() });
   register('camera', { type: Object, default: cleanCamera(null) });
   register('avatarFolder', { type: String, default: DEFAULT_FOLDER });
+  register('avatarPlace', { type: Object, default: {} });
   register('avatars', { type: Object, default: {} });
   register('images', { type: Object, default: {} });
   register('imageStop', { type: Object, default: {} });
@@ -49,6 +50,12 @@ const set = (key: string, value: unknown): Promise<unknown> => game.settings.set
 export const readLayout = (): Layout => arrange(cleanPage(get('page')));
 export const readCamera = (): Camera => cleanCamera(get('camera'));
 export const readAvatarFolder = (): string => cleanFolder(get('avatarFolder')) || DEFAULT_FOLDER;
+/** Which part of Foundry's file browser the avatar folder was chosen in. Empty when it was typed. */
+export function readAvatarPlace(): { source: string; bucket: string } {
+  const raw = get('avatarPlace');
+  const p = isObject(raw) ? raw : {};
+  return { source: typeof p.source === 'string' ? p.source : '', bucket: typeof p.bucket === 'string' ? p.bucket : '' };
+}
 export const readAvatars = (): Record<string, string> => cleanAvatars(get('avatars'));
 export const readHiding = (): { on: boolean; also: string } => ({ on: get('hideInterface') === true, also: String(get('alsoHide') ?? '').trim() });
 /** The panels of other modules ticked by the GM. */
@@ -113,7 +120,10 @@ export function readSent(): Sent {
 export const writeSent = (sent: Sent): Promise<unknown> => set('sent', sent);
 
 export const writeCamera = (camera: Camera): Promise<unknown> => set('camera', cleanCamera(camera));
-export const writeAvatarFolder = (folder: string): Promise<unknown> => set('avatarFolder', cleanFolder(folder) || DEFAULT_FOLDER);
+export async function writeAvatarFolder(folder: string, source = '', bucket = ''): Promise<void> {
+  await set('avatarPlace', { source, bucket });
+  await set('avatarFolder', cleanFolder(folder) || DEFAULT_FOLDER);
+}
 export async function writeAvatars(avatars: Record<string, string>): Promise<void> {
   if (JSON.stringify(readAvatars()) !== JSON.stringify(avatars)) await set('avatars', avatars);
 }
