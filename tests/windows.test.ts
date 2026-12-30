@@ -10,9 +10,12 @@ it('never replaces a part of Foundry in our windows', () => {
   let fields = 0;
   for (const file of readdirSync(folder)) {
     // Fields, methods and getters: one step inside "return class", which is itself inside a function.
-    for (const [, name] of readFileSync(new URL(file, folder), 'utf8').matchAll(/^ {4}(?:async |get |set )?(\w+)(?:: [^=;(\n]+)?(?: = |\()/gm)) {
+    const code = readFileSync(new URL(file, folder), 'utf8');
+    for (const [, name] of code.matchAll(/^ {4}(?:async |get |set )?(\w+)(?:: [^=;(\n]+)?(?: = |\()/gm)) {
       if (['constructor', 'if', 'for', 'return'].includes(name)) continue;
       fields++;
+      // Adding something to a method of Foundry is fine, as long as its own still runs.
+      if (code.includes(`super.${name}(`)) continue;
       expect(FOUNDRY, `${file}: ${name}`).not.toContain(name);
     }
   }

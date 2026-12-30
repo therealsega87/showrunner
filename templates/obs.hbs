@@ -1,7 +1,7 @@
 <section class="tab sr-tab {{tabs.obs.cssClass}}" data-group="primary" data-tab="obs">
 <div class="sr-columns sr-obs">
   <div class="sr-column">
-    <div class="sr-group"><h3>{{localize "SHOWRUNNER.Obs.Connection"}} {{#if obs.worked}}<small class="sr-ok"><i class="fa-solid fa-check"></i> {{obs.worked}}</small>{{/if}}</h3>
+    <div class="sr-group" data-guide="connection"><h3>{{localize "SHOWRUNNER.Obs.Connection"}} {{#if obs.worked}}<small class="sr-ok"><i class="fa-solid fa-check"></i> {{obs.worked}}</small>{{/if}}</h3>
       <div class="form-group"><label for="sr-obs-address">{{localize "SHOWRUNNER.Obs.Address"}}</label><div class="form-fields"><input type="text" id="sr-obs-address" name="address" value="{{obs.address}}" placeholder="127.0.0.1:4455" data-obs></div></div>
       <div class="form-group"><label for="sr-obs-password">{{localize "SHOWRUNNER.Obs.Password"}}</label><div class="form-fields"><input type="password" id="sr-obs-password" name="password" value="{{obs.password}}" autocomplete="off" data-obs></div></div>
       <p class="hint">{{localize "SHOWRUNNER.Obs.PasswordHint"}}</p>
@@ -10,14 +10,14 @@
     </div>
   </div>
   <div class="sr-column">
-    <div class="sr-group"><h3>{{localize "SHOWRUNNER.Obs.Target"}}</h3>
+    <div class="sr-group" data-guide="target"><h3>{{localize "SHOWRUNNER.Obs.Target"}}</h3>
       {{#if obs.choices}}<div class="form-group"><label for="sr-obs-scene">{{localize "SHOWRUNNER.Obs.Scene"}}</label><div class="form-fields"><select id="sr-obs-scene" name="scene">{{selectOptions obs.choices selected=obs.scene valueAttr="value" labelAttr="label"}}</select></div></div>
       {{else}}<p class="hint">{{#if obs.last}}{{localize "SHOWRUNNER.Obs.LastScene" scene=obs.last}}{{else}}{{localize "SHOWRUNNER.Obs.ConnectFirst"}}{{/if}}</p>{{/if}}
       <label class="checkbox"><input type="checkbox" name="map" {{checked obs.map}} data-obs> <span>{{localize "SHOWRUNNER.Obs.Map"}}</span></label>
       <p class="hint">{{localize "SHOWRUNNER.Obs.Safe"}}</p>
       <button type="button" data-action="reloadObs"><i class="fa-solid fa-rotate"></i> {{localize "SHOWRUNNER.Obs.Reload"}}</button>
     </div>
-    <details data-keep="manual"><summary>{{localize "SHOWRUNNER.Obs.Manual"}}</summary>
+    <details data-keep="manual" data-guide="manual"><summary>{{localize "SHOWRUNNER.Obs.Manual"}}</summary>
       <p class="hint">{{localize "SHOWRUNNER.Crop.Hint"}}</p>
       <div class="sr-buttons">
         <button type="button" data-action="copyGame"><i class="fa-solid fa-map"></i> {{localize "SHOWRUNNER.Game.Copy"}}</button>

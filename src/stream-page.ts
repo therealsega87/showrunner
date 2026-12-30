@@ -2,7 +2,7 @@ import { loadFonts } from './fonts.js';
 import { followRehearsal } from './rehearsal.js';
 import { type Piece } from './model.js';
 import { patchData, renderPiece, showCurrentTurn, showLastMessages } from './render.js';
-import { onStoreChange, readAvatars, readLayout } from './store.js';
+import { onStoreChange, readAvatars, readAir } from './store.js';
 
 /** /stream?showrunner is ours. A plain /stream stays Foundry's, so other modules keep working. */
 export const isOurPage = (): boolean => game.view === 'stream' && new URLSearchParams(location.search).has('showrunner');
@@ -35,7 +35,7 @@ export function startStreamPage(): void {
   async function draw(): Promise<void> {
     scheduled = false;
     running = true;
-    const { data, pieces } = readLayout();
+    const { data, pieces } = readAir();
     const avatars = readAvatars();
     const setup = (piece: Piece): string => JSON.stringify([piece, (piece.block.fields.includes('avatar') || piece.block.items.some((i) => i.field === 'avatar')) ? avatars[piece.actorId ?? ''] : '']);
     const all = everything;
@@ -89,12 +89,12 @@ export function startStreamPage(): void {
   /** The turn order, and the cards: one lights up and another goes back to normal. */
   const markTurn = (): void => {
     mark('turns');
-    for (const { block, actorId } of readLayout().pieces) if (block.kind === 'card') mark(actorId ?? undefined);
+    for (const { block, actorId } of readAir().pieces) if (block.kind === 'card') mark(actorId ?? undefined);
   };
 
   for (const name of ['createActor', 'updateActor', 'deleteActor']) Hooks.on(name, markActor);
   // The player's name can be on a piece, and it changes with the user or with the character assigned to it.
-  Hooks.on('updateUser', () => { for (const { actorId } of readLayout().pieces) mark(actorId ?? undefined); });
+  Hooks.on('updateUser', () => { for (const { actorId } of readAir().pieces) mark(actorId ?? undefined); });
   for (const action of ['create', 'update', 'delete']) {
     Hooks.on(`${action}Item`, (item: any) => markActor(item.actor));
     Hooks.on(`${action}ActiveEffect`, (effect: any) => markActor(effect.parent?.documentName === 'Item' ? effect.parent.actor : effect.parent));
@@ -105,7 +105,7 @@ export function startStreamPage(): void {
     // A monster marked as dead has an actor of its own, that no other piece follows.
     Hooks.on(`${action}ActiveEffect`, (effect: any) => { if (effect.statuses?.has(CONFIG.specialStatusEffects?.DEFEATED ?? 'dead')) mark('turns'); });
   }
-  followRehearsal(() => { for (const { actorId } of readLayout().pieces) mark(actorId ?? undefined); });
+  followRehearsal(() => { for (const { actorId } of readAir().pieces) mark(actorId ?? undefined); });
   onStoreChange(() => { everything = true; schedule(); });
   schedule();
   // The text takes the font by itself when it arrives, but the chat may have grown.

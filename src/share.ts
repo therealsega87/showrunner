@@ -23,7 +23,8 @@ const usedActors = (blocks: Block[]): string[] => [...new Set(blocks.flatMap((b)
 
 /** All the overlays, or one of them. Only the look: no password, no observer, nothing from the sheets but the names. */
 export function share(data: PageData, name: (id: string) => string | undefined, images: SharedImages | null, only?: string): Shared {
-  const blocks = data.blocks.filter((b) => !only || b.id === only);
+  // The samples of a new world are not worth keeping, unless one is asked for by name.
+  const blocks = data.blocks.filter((b) => (only ? b.id === only : !b.sample)).map((b) => ({ ...b, sample: false }));
   const mine = (key: string): boolean => blocks.some((b) => b.id === key.split(':')[0]);
   return {
     type: TYPE, format: FORMAT,
@@ -38,6 +39,7 @@ export function readShared(text: string): Shared {
   if (!isObject(raw) || raw.type !== TYPE) throw new ShareError('file');
   if (typeof raw.format === 'number' && raw.format > FORMAT) throw new ShareError('newer');
   const { blocks, places } = cleanPage(raw);
+  for (const block of blocks) block.sample = false;
   if (!blocks.length) throw new ShareError('empty');
   const actors = Object.fromEntries(Object.entries(isObject(raw.actors) ? raw.actors : {}).filter((e): e is [string, string] => typeof e[1] === 'string'));
   return { type: TYPE, format: FORMAT, actors, blocks, places, images: isObject(raw.images) ? cleanImages(raw.images) : null };

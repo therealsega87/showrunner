@@ -33,5 +33,5 @@ it('keeps no text that nobody uses', () => {
   // Built from a value: "Show.attack" is asked for as `Show.${value}`.
   const built = [...code.matchAll(/(?:SHOWRUNNER\.|`)([A-Z]\w*(?:\.\w+)*\.)\$\{/g)].map((m) => m[1]);
   const prefixes = [...built, ...Object.keys(CHOICES).map((k) => `${k[0].toUpperCase()}${k.slice(1)}.`), 'Tab.', 'Side.', 'Field.', 'Group.', 'Short.', 'Camera.Follow.', 'Camera.Movement.', 'Camera.Framing.', 'Setup.', 'Settings.', 'Menu.'];
-  expect(all.filter((key) => !prefixes.some((p) => key.startsWith(p)) && !/^Pieces\.\w+Text$/.test(key) && !new RegExp(`['"\`.]${key.replaceAll('.', '\\.')}['"\`]`).test(code))).toEqual([]);
+  expect(all.filter((key) => !prefixes.some((p) => key.startsWith(p)) && !/^Pieces\.\w+Text$/.test(key) && !code.includes(`confirm('${key.slice(7)}'`) && !new RegExp(`['"\`.]${key.replaceAll('.', '\\.')}['"\`]`).test(code))).toEqual([]);
 });

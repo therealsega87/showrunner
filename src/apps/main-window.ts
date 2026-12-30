@@ -14,7 +14,11 @@ import { PATH_PREFIX, t } from '../systems/adapter.js';
 import { adapter } from '../systems/index.js';
 import { exportAll, exportOne, importFile } from './share.js';
 import { openSetup, permit, unseen } from './setup.js';
+import { offerGuide, showGuide } from './guide.js';
+import { removeSamples, showSamples, useSamples } from './samples.js';
 import { openWindow } from './single.js';
+import { obsGone } from '../on-air.js';
+import { onAir, personOf, SAMPLE_PEOPLE } from '../samples.js';
 
 const ID = 'showrunner-main';
 export type Tab = 'overlays' | 'game' | 'obs';
@@ -74,6 +78,10 @@ function define(): any {
         async free(this: any) { if (await this.confirm('Free')) return this.change((data: PageData) => { data.places = freePlaces(data).places; }); },
         async sendObs(this: any) { if (!await sendToObs() && this.rendered) { this.changeTab('obs', 'primary'); await this.render(); } },
         setup: () => openSetup(),
+        guide(this: any) { return showGuide(this.tabGroups.primary, this); },
+        showSamples: () => showSamples(),
+        useSamples: () => useSamples(),
+        async dropSamples(this: any) { if (await this.confirm('DropSamples')) { this.selected = null; await removeSamples(); } },
         permit: () => permit(),
         camera: () => openCamera(),
         images: () => openImages(),
@@ -83,7 +91,7 @@ function define(): any {
         reloadObs: () => reloadObs(),
         copyGame: () => copy(pageUrl('game')),
         copyLink: () => copy(pageUrl('stream')),
-        copyAllCrops(this: any) { return copy(cropList(this.layout.pieces)); },
+        copyAllCrops(this: any) { return copy(cropList(onAir(this.layout).pieces)); },
       },
     };
 
@@ -111,6 +119,7 @@ function define(): any {
     /** What the right column shows: what is in the overlay, or how it looks. */
     side: 'content' | 'style' = 'content';
     opened = new Set<string>();
+    offered = new Set<string>();
     layout: Layout = readLayout();
     #unsubscribe: (() => void) | null = null;
     #resize: ResizeObserver | null = null;
@@ -240,9 +249,15 @@ function define(): any {
       });
     }
 
+    /** Each page of the window has its own guide. */
+    changeTab(tab: string, group: string, options?: object): void {
+      super.changeTab(tab, group, options);
+      if (this.rendered) void offerGuide(this.tabGroups.primary, this as any);
+    }
+
     /** The menu with three dots of the window. */
     _getHeaderControls(): object[] {
-      return [...super._getHeaderControls(), { icon: 'fa-solid fa-list-check', label: 'SHOWRUNNER.Setup.Open', action: 'setup' }, { icon: 'fa-solid fa-broom', label: 'SHOWRUNNER.Pieces.Free', action: 'free', visible: () => unusedPlaces(readLayout().data).length > 0 }];
+      return [...super._getHeaderControls(), { icon: 'fa-solid fa-list-check', label: 'SHOWRUNNER.Setup.Open', action: 'setup' }, { icon: 'fa-solid fa-circle-question', label: 'SHOWRUNNER.Guide.Open', action: 'guide' }, { icon: 'fa-solid fa-broom', label: 'SHOWRUNNER.Pieces.Free', action: 'free', visible: () => unusedPlaces(readLayout().data).length > 0 }];
     }
 
     async _prepareContext(options: object): Promise<object> {
@@ -251,10 +266,12 @@ function define(): any {
       if (!this.block) this.selected = blocks[0]?.id ?? null;
       const { block } = this;
       const { pieces } = this.layout;
+      // The samples are only for the editor.
+      const air = onAir(this.layout).pieces;
       const fields = adapter().fields();
       const label = (id: string): string => fields.find((f) => f.id === id)?.label ?? id.slice(PATH_PREFIX.length);
       const sent = readSent();
-      const waiting = sent.scenes.length ? unsent(pieces, sent.places) : pieces.length;
+      const waiting = sent.scenes.length ? unsent(air, sent.places) : air.length;
       const user = observer();
       const blind = unseen().map((a) => a.name).join(', ');
       const shownActors = new Set(pieces.map((p) => p.actorId));
@@ -280,31 +297,31 @@ function define(): any {
         ],
         blocks: blocks.map((b: Block) => {
           const mine = pieces.filter((p) => p.block.id === b.id);
-          return { id: b.id, name: b.name, icon: ICONS[b.kind], active: b.id === this.selected, count: mine.length, waiting: sent.scenes.length > 0 && unsent(mine, Object.fromEntries(Object.entries(sent.places).filter(([key]) => mine.some((p) => p.key === key)))) > 0 };
+          return { id: b.id, name: b.name, icon: ICONS[b.kind], active: b.id === this.selected, sample: b.sample, count: mine.length, waiting: !b.sample && sent.scenes.length > 0 && unsent(mine, Object.fromEntries(Object.entries(sent.places).filter(([key]) => mine.some((p) => p.key === key)))) > 0 };
         }),
         avatars: people.map((a) => ({ file: fileOf(a.id) ?? `${a.name}_obs`, found: !!found[a.id] })),
         avatarCount: `${people.filter((a) => found[a.id]).length}/${people.length}`, avatarFolder: readAvatarFolder(), noFolder: !avatarFolderFound(),
-        history: pageHistory(), total: pieces.length,
+        history: pageHistory(), total: pieces.length, air: air.length, samples: blocks.some((b: Block) => b.sample), noParty: !party().length, empty: !blocks.length,
         views: [{ value: 'page', label: t('Pieces.WholePage') }, { value: 'one', label: t('Pieces.CloseUp') }], view: this.closeUp ? 'one' : 'page',
         sides: options2(['content', 'style'], 'Side'), side: this.side,
         block, content: this.side === 'content' || block?.kind === 'card',
         isData: block?.kind === 'data', isCard: block?.kind === 'card', isChat: block?.kind === 'chat', isText: block?.kind === 'text', hasActors: block?.kind === 'data' || block?.kind === 'card',
         kinds: [tick('rolls', ROLLS), tick('notes', NOTES)], sample: this.sample,
-        actors: game.actors.contents
+        actors: block?.sample ? SAMPLE_PEOPLE.map((a) => ({ id: a.id, name: a.name, checked: block.actors.includes(a.id) })) : game.actors.contents
           .filter((a: any) => a.hasPlayerOwner || a.type === 'character' || block?.actors.includes(a.id))
           .map((a: any) => ({ id: a.id, name: a.name, checked: block?.actors.includes(a.id) })),
         chosen: block?.fields.map((id: string) => ({ id, label: label(id) })),
         groups: catalogue(block?.fields), search: this.search,
         look: block && look(block.style, { box: block.kind !== 'chat' || !block.chat.custom, text: block.kind !== 'chat', labels: block.kind === 'data', grid: block.kind === 'data', bar: block.kind === 'data' && has(BAR_FIELDS), image: block.kind === 'data' && has(PICTURE_FIELDS), turns: block.kind === 'turns' }),
         chat: block?.kind === 'chat' && chatLook(block.chat),
-        unsent: waiting, sendState: !pieces.length ? '' : waiting ? game.i18n.format('SHOWRUNNER.Obs.Unsent', { count: waiting }) : t('Obs.UpToDate'),
-        sendInfo: sent.scenes.length ? game.i18n.format(sent.at ? 'SHOWRUNNER.Obs.LastSent' : 'SHOWRUNNER.Obs.LastScene', { scene: sent.scenes[0], time: when(sent.at) }) : pieces.length ? t('Obs.NeverSent') : '',
+        unsent: waiting, gone: obsGone(), sendState: !air.length ? '' : waiting ? game.i18n.format('SHOWRUNNER.Obs.Unsent', { count: waiting }) : t('Obs.UpToDate'),
+        sendInfo: sent.scenes.length ? game.i18n.format(sent.at ? 'SHOWRUNNER.Obs.LastSent' : 'SHOWRUNNER.Obs.LastScene', { scene: sent.scenes[0], time: when(sent.at) }) : air.length ? t('Obs.NeverSent') : '',
         game: {
           users: Object.entries(observerChoices()).map(([value, name]) => ({ value, label: name })), user: user?.id ?? '', online: user?.active, blind, hiding, also,
           panels: [...seen, ...hidden.filter((h) => !seen.some((p) => p.selector === h)).map((h) => ({ selector: h, label: h }))].map((p) => ({ ...p, checked: hidden.includes(p.selector) })),
         },
         camera: cameraContext(), images: imagesContext(), obs: obsContext(),
-        crops: pieces.map((p) => ({ name: pieceName(p.block, p.actorId), ...cropOf(p) })),
+        crops: air.map((p) => ({ name: pieceName(p.block, p.actorId), ...cropOf(p) })),
       };
     }
 
@@ -361,6 +378,7 @@ function define(): any {
       search?.addEventListener('input', () => { this.search = search.value; filterCatalogue(root, search.value); });
       filterCatalogue(root, this.search);
       await this.preview();
+      void offerGuide(this.tabGroups.primary, this as any);
     }
 
     _onClose(options: object): void {
@@ -385,6 +403,7 @@ function define(): any {
         this.#soon = window.setTimeout(() => { if (this.rendered) void this.preview(); }, 300);
       };
       for (const name of ['updateActor', 'createChatMessage', 'deleteChatMessage', 'updateCombat', 'deleteCombat', 'createCombatant', 'updateCombatant', 'deleteCombatant']) this.#hooks.push([name, Hooks.on(name, later)]);
+      this.#hooks.push(['userConnected', Hooks.on('userConnected', () => { if (this.rendered) void this.render(); })]);
     }
 
     typing = 0;
@@ -442,7 +461,7 @@ function define(): any {
 }
 
 export const pieceName = (block: Block, actorId: string | null): string =>
-  actorId ? `${game.actors.get(actorId)?.name ?? '?'} - ${block.name}` : block.name;
+  actorId ? `${personOf(actorId)?.name ?? '?'} - ${block.name}` : block.name;
 
 async function copy(text: string): Promise<void> {
   await game.clipboard.copyPlainText(text);

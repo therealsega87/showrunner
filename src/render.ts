@@ -6,6 +6,7 @@ import { PATH_PREFIX, rehearsal, type Value } from './systems/adapter.js';
 import { adapter } from './systems/index.js';
 import { sortMessage, verdict, type RollKind, type Sorted } from './chat-kinds.js';
 import { isPublic } from './secrets.js';
+import { personOf, SAMPLE_TURNS } from './samples.js';
 import { turnRows } from './turns.js';
 
 const make = (tag: string, className: string, text?: string): HTMLElement => {
@@ -60,12 +61,12 @@ export async function renderPiece(piece: Piece, refresh = 0, view: View = {}): P
   if (block.kind === 'data') renderData(element, piece, refresh);
   if (block.kind === 'card') renderCard(element, piece, refresh, view);
   if (block.kind === 'text') element.append(make('div', 'sr-text', block.text));
-  if (block.kind === 'turns') renderTurns(element);
+  if (block.kind === 'turns') renderTurns(element, block.sample);
   if (block.kind === 'chat') {
     // Foundry and the systems style messages only inside a "chat-log".
     element.classList.add('chat-log');
     if (block.chat.custom) dressChat(element, block.chat);
-    await renderChat(element, piece, refresh, !!view.sample);
+    await renderChat(element, piece, refresh, !!view.sample || block.sample);
   }
   return element;
 }
@@ -152,7 +153,7 @@ function shortNames(): (id: string) => string {
 }
 
 function renderData(element: HTMLElement, piece: Piece, refresh: number): void {
-  const actor = game.actors.get(piece.actorId);
+  const actor = personOf(piece.actorId);
   if (!actor) return;
   const { style, fields } = piece.block;
   const { columns } = style;
@@ -169,7 +170,7 @@ function renderData(element: HTMLElement, piece: Piece, refresh: number): void {
 }
 
 function renderCard(element: HTMLElement, piece: Piece, refresh: number, view: View): void {
-  const actor = game.actors.get(piece.actorId);
+  const actor = personOf(piece.actorId);
   if (!actor) return;
   element.dataset.turn = String(view.state ? view.state === 'turn' : acting(piece));
   element.dataset.down = String(view.state ? view.state === 'down' : adapter().down(actor));
@@ -229,10 +230,10 @@ export function patchData(old: HTMLElement, next: HTMLElement): boolean {
   return true;
 }
 
-function renderTurns(element: HTMLElement): void {
+function renderTurns(element: HTMLElement, sample: boolean): void {
   const combat = fight();
-  if (!combat) return;
-  for (const { name, count, current, down } of turnRows(combat)) {
+  if (!combat && !sample) return;
+  for (const { name, count, current, down } of sample ? SAMPLE_TURNS : turnRows(combat)) {
     const row = make('div', 'sr-turn');
     row.append(make('span', 'sr-turn-name', name));
     if (count > 1) row.append(make('span', 'sr-turn-count', `×${count}`));

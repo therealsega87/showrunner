@@ -31,7 +31,7 @@ Choose what your audience sees in Foundry VTT, press one button, and find every 
   <img alt="The Showrunner window, with the pages Overlays, Game View and OBS: the list of overlays on the left, the preview of the page in the middle, the options of the chosen overlay on the right, and Send to OBS at the bottom" src="media/overlays.webp" width="100%">
 </p>
 
-The page starts empty. You add only what you want on screen.
+A new world starts with a few **sample overlays** to play with, and a **guide** that explains each window the first time you open it. The samples never go on stream: give them to your party, or delete them and add only what you want on screen.
 
 - **One click for the whole party.** Avatar, HP Bar and Armor Class make a piece for every player's character.
 - **Or a grid of stats:** name, hit points, abilities, spell slots and conditions together, in the order you like.
@@ -127,9 +127,9 @@ After every update, everyone at the table reloads with **Ctrl+F5**, and you pres
 
 1. **Make a user for OBS.** Create a player, for example "OBS". Don't use a GM.
 2. **Open Setup** in the module settings. It checks everything that follows, one step at a time: choose the user, and let Showrunner give it the permission to see the characters.
-3. **Add the overlays.** Click the clapperboard in the token controls, then **Add Overlay**: a **Character Card** and a **Chat Log** are a good start. In **Game View** tick **Foundry interface** to clean the map.
+3. **Prepare the overlays.** Click the clapperboard in the token controls. Press **Use with My Party** to start from the samples, or **Add Overlay** to choose your own. In **Game View** tick **Foundry interface** to clean the map.
 4. **Connect OBS**, the first time only. In OBS open **Tools > WebSocket Server Settings**, enable the server and copy the password. On the **OBS** page paste it, click **Test Connection**, choose the scene and press **Send to OBS**.
-5. **Log in from OBS.** Right-click a Foundry source, choose **Interact** and join as the OBS user. Then press **Reload Foundry Pages in OBS**.
+5. **Log in from OBS.** Right-click a Foundry source, choose **Interact** and join as the OBS user. The login page is hidden from the stream: move the pointer over it to see it. Then press **Reload Foundry Pages in OBS**.
 6. **Start the camera** from the menu of a token, or with the video button in the token controls.
 
 ## 🧩 Requirements
@@ -148,7 +148,10 @@ No other module is needed.
 - All the crops have the same name in the OBS list, because they are copies of one source. OBS doesn't allow different names.
 - The chat overlay shows a roll at once, even while 3D dice are still rolling on the map.
 - If another module leaves something on the clean map, tick it in **Game View**, under **Hide on Stream**. What is not in the list can be hidden with its CSS selector.
-- After a restart of Foundry, log in again from OBS. Each source then goes back to its own page.
+- If the connection drops, the pages in OBS keep trying and load again by themselves.
+- After a restart of Foundry, log in again from OBS with **Interact**. The login page stays hidden from the stream, a message tells the GM that the OBS user is missing, and each source then goes back to its own page.
+- The pages in OBS are always silent. For the music of Foundry, capture the sound of the GM's computer.
+- To see the guide again, choose **Guide** in the menu of a window, or press **Restart Guide** in the module settings.
 
 ## 🐛 Bugs and ideas
 

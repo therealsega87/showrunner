@@ -1,14 +1,15 @@
 import { party } from '../avatar.js';
 import { allFonts } from '../fonts.js';
 import { adopt, fontsOf, merge, picturesOf, readShared, share, ShareError } from '../share.js';
-import { changePage, readImages, readLayout, writeImages } from '../store.js';
+import { personOf } from '../samples.js';
+import { changePage, readAir, readImages, readLayout, writeImages } from '../store.js';
 import { t } from '../systems/adapter.js';
 
 const people = (list: any[]): { id: string; name: string; token: string }[] => list.map((a) => ({ id: a.id, name: a.name, token: a.prototypeToken?.name ?? '' }));
 const fileName = (name: string): string => name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'overlay';
 
 function download(name: string, only?: string): void {
-  const data = share(readLayout().data, (id) => game.actors.get(id)?.name, readImages(), only);
+  const data = share(readLayout().data, (id) => personOf(id)?.name, readImages(), only);
   foundry.utils.saveDataToFile(JSON.stringify(data, null, 2), 'application/json', `showrunner-${fileName(name)}.json`);
 }
 
@@ -41,7 +42,7 @@ export async function importFile(): Promise<void> {
     const shared = readShared(await answer.file.text());
     const incoming = adopt(shared, people(game.actors.contents), people(party()));
     const replace = answer.mode === 'replace';
-    if (replace && readLayout().data.blocks.length) download(`${game.world.title}-backup`);
+    if (replace && readAir().pieces.length) download(`${game.world.title}-backup`);
     const layout = await changePage((data) => { Object.assign(data, merge(data, incoming, replace, () => foundry.utils.randomID())); });
     if (replace && shared.images) await writeImages(shared.images);
     ui.notifications.info(game.i18n.format('SHOWRUNNER.Share.Done', { count: incoming.blocks.length }));

@@ -2,6 +2,7 @@ import { addTokenMenu, openCamera } from './apps/camera.js';
 import { openImages } from './apps/images.js';
 import { openMain } from './apps/main-window.js';
 import { registerMenus } from './apps/menus.js';
+import { greet } from './apps/samples.js';
 import { openSetup, remindSetup } from './apps/setup.js';
 import { scanAvatars } from './avatar.js';
 import { startCamera } from './camera.js';
@@ -10,6 +11,7 @@ import { reportPanels } from './panels.js';
 import { startGameView } from './game-view.js';
 import { followImageWindows, startSharedImages } from './shared-images.js';
 import { isObserver, MODULE_ID, moveOldSettings, readLayout, registerStore } from './store.js';
+import { keepSilent, neverGiveUp, watchObs } from './on-air.js';
 import { isOurPage, startStreamPage } from './stream-page.js';
 
 export function init(): void {
@@ -22,12 +24,16 @@ export function init(): void {
 
 /** Foundry never fires "ready" on /stream, only "streamReady". */
 export function streamReady(): void {
-  if (isOurPage()) startStreamPage();
+  if (!isOurPage()) return;
+  neverGiveUp();
+  keepSilent();
+  startStreamPage();
 }
 
 /** After "init", when the current user is known, and before the interface is drawn. */
 export function setup(): void {
   if (game.view !== 'game') return;
+  neverGiveUp();
   startGameView();
   startCamera();
 }
@@ -35,13 +41,15 @@ export function setup(): void {
 export async function ready(): Promise<void> {
   if (game.view === 'game') {
     startSharedImages();
+    keepSilent();
     if (isObserver()) reportPanels();
-    if (game.user.isGM) followImageWindows();
+    if (game.user.isGM) { followImageWindows(); watchObs(); }
   }
   // One GM is enough for these.
   if (!game.users.activeGM?.isSelf) return;
   try {
     await moveOldSettings();
+    await greet();
     await scanAvatars();
     if (game.view === 'game') remindSetup();
   } catch (error) {

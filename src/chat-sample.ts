@@ -37,4 +37,5 @@ async function build(): Promise<any[]> {
   ];
 }
 
-export const sampleMessages = (): Promise<any[]> => (sample ??= build());
+/** Without them the chat is only empty: the rest of the preview must be drawn anyway. */
+export const sampleMessages = (): Promise<any[]> => (sample ??= build().catch((error) => { console.warn('Showrunner | No sample messages', error); return []; }));

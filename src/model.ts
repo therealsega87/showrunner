@@ -127,6 +127,8 @@ export interface Block {
   id: string;
   name: string;
   kind: BlockKind;
+  /** Made up for a new world: seen in the editor only, never on stream. */
+  sample: boolean;
   /** Field ids, in the order they are shown. Data blocks only. */
   fields: string[];
   actors: string[];
@@ -226,7 +228,7 @@ export const CHAT_LOOKS: Record<string, ChatStyle> = {
 export function createBlock(kind: BlockKind, id: string, name: string): Block {
   const [width, height] = SIZES[kind];
   return {
-    id, name, kind, width, height,
+    id, name, kind, width, height, sample: false,
     fields: [], actors: [], live: true, text: '', messages: 5, show: [...USUAL],
     style: { ...createStyle(), box: kind === 'chat' ? 'light' : 'none', weight: kind === 'text' || kind === 'turns' ? 400 : 700 },
     chat: { ...LIGHT }, items: [], exceptions: {}, slots: {}, downGray: 100, downDark: 25,
@@ -234,6 +236,9 @@ export function createBlock(kind: BlockKind, id: string, name: string): Block {
 }
 
 export const pieceKey = (blockId: string, actorId: string | null): string => (actorId ? `${blockId}:${actorId}` : blockId);
+
+/** The block a piece belongs to. */
+export const blockOf = (key: string): string => key.split(':')[0];
 
 const owners = (block: Block): (string | null)[] => (block.kind === 'data' || block.kind === 'card' ? block.actors : [null]);
 
@@ -463,7 +468,7 @@ export function cleanBlock(raw: unknown): Block | null {
   const height = whole(raw.height, MIN_SIZE, PAGE.height, base.height);
   const items = cleanItems(raw.items, width, height);
   return {
-    ...base,
+    ...base, sample: raw.sample === true,
     fields: strings(raw.fields),
     actors: strings(raw.actors),
     width, height, items,

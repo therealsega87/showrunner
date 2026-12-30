@@ -1,9 +1,10 @@
 import { avatarFolderFound, party } from '../avatar.js';
 import { unsent } from '../model.js';
-import { MODULE_ID, observer, onStoreChange, readAvatarFolder, readAvatars, readLayout, readObs, readSent, readSetupAlone, writeSetupAlone } from '../store.js';
+import { MODULE_ID, observer, onStoreChange, readAvatarFolder, readAvatars, readAir, readObs, readSent, readSetupAlone, writeSetupAlone } from '../store.js';
 import { t } from '../systems/adapter.js';
 import { openMain } from './main-window.js';
 import { when } from './obs.js';
+import { offerGuide, showGuide } from './guide.js';
 import { openWindow } from './single.js';
 
 const ID = 'showrunner-setup';
@@ -34,7 +35,7 @@ export function setupSteps(): Step[] {
   const pictures = people.filter((a) => readAvatars()[a.id]).length;
   const { worked } = readObs();
   const sent = readSent();
-  const { pieces } = readLayout();
+  const { pieces } = readAir();
   const waiting = sent.scenes.length ? unsent(pieces, sent.places) : pieces.length;
   const text = (key: string, data: object = {}): string => game.i18n.format(`SHOWRUNNER.Setup.${key}`, data);
   return [
@@ -54,6 +55,7 @@ function define(): any {
       window: { title: 'SHOWRUNNER.Setup.Title', icon: 'fa-solid fa-list-check', resizable: true },
       position: { width: 560, height: 'auto' },
       actions: {
+        guide(this: any) { return showGuide('setup', this); },
         step: (_e: Event, el: HTMLElement) => {
           const { step } = el.dataset;
           if (step === 'permit') return permit();
@@ -64,6 +66,7 @@ function define(): any {
 
     static PARTS = { main: { template: `modules/${MODULE_ID}/templates/setup.hbs` } };
 
+    offered = new Set<string>();
     #stop: (() => void)[] = [];
 
     constructor(options?: object) {
@@ -85,6 +88,11 @@ function define(): any {
         this.#stop = [onStoreChange(draw), () => Hooks.off('updateActor', id)];
       }
       this.element.querySelector('[name="alone"]').addEventListener('change', (event: Event) => void writeSetupAlone((event.target as HTMLInputElement).checked));
+      void offerGuide('setup', this as any);
+    }
+
+    _getHeaderControls(): object[] {
+      return [...super._getHeaderControls(), { icon: 'fa-solid fa-circle-question', label: 'SHOWRUNNER.Guide.Open', action: 'guide' }];
     }
 
     _onClose(options: object): void {

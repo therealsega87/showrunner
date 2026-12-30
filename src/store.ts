@@ -1,5 +1,6 @@
 import { cleanCamera, type Camera } from './camera-model.js';
 import { History } from './history.js';
+import { onAir } from './samples.js';
 import { arrange, cleanAvatars, cleanFolder, cleanImages, cleanPage, cleanPlaces, isObject, emptyPage, type Layout, type PageData, type Rect, type SharedImages } from './model.js';
 
 export const MODULE_ID = 'showrunner';
@@ -31,6 +32,10 @@ export function registerStore(): void {
   // Only in this browser: the password never reaches the server or the other users.
   register('obs', { scope: 'client', type: Object, default: {} });
   register('setupAlone', { scope: 'client', type: Boolean, default: false });
+  // The guides each GM has finished, or does not want to see again.
+  register('guides', { scope: 'user', type: Object, default: {} });
+  // A new world starts with some sample overlays. Only once: deleted ones must not come back.
+  register('greeted', { type: Boolean, default: false });
   // 0.1.0 only, read once by moveOldSettings.
   register('gameView', { type: Object, default: {} });
 }
@@ -51,6 +56,8 @@ const get = (key: string): any => game.settings.get(MODULE_ID, key);
 const set = (key: string, value: unknown): Promise<unknown> => game.settings.set(MODULE_ID, key, value);
 
 export const readLayout = (): Layout => arrange(cleanPage(get('page')));
+/** What goes to OBS and on its page: everything but the samples. */
+export const readAir = (): Layout => onAir(readLayout());
 export const readCamera = (): Camera => cleanCamera(get('camera'));
 export const readAvatarFolder = (): string => cleanFolder(get('avatarFolder')) || DEFAULT_FOLDER;
 /** Which part of Foundry's file browser the avatar folder was chosen in. Empty when it was typed. */
@@ -74,6 +81,13 @@ export function readHiddenPanels(): string[] {
   return Array.isArray(list) ? list.filter((s): s is string => typeof s === 'string' && !!s) : [];
 }
 export const writeHiddenPanels = (list: string[]): Promise<unknown> => set('hiddenPanels', { list });
+
+export const readGuides = (): Record<string, unknown> => { const raw = get('guides'); return isObject(raw) ? raw : {}; };
+export const endGuide = (id: string): Promise<unknown> => set('guides', { ...readGuides(), [id]: true });
+export const forgetGuides = (): Promise<unknown> => set('guides', {});
+
+export const readGreeted = (): boolean => get('greeted') === true;
+export const writeGreeted = (): Promise<unknown> => set('greeted', true);
 
 /** When the GM last asked to try the bars. */
 export const readRehearsal = (): number => { const raw = get('rehearsal'); return isObject(raw) ? Number(raw.at) || 0 : 0; };
@@ -100,8 +114,8 @@ const inLine = <T>(job: () => Promise<T>): Promise<T> => {
   return next;
 };
 
-/** What the overlays were, in this window of Foundry only. */
-const history = new History<PageData>((data) => JSON.stringify([data.blocks, data.places]));
+/** What the overlays were, in this window of Foundry only. The order of the places changes by itself, and means nothing. */
+const history = new History<PageData>((data) => JSON.stringify([data.blocks, Object.entries(data.places).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, r]) => [key, r.x, r.y, r.width, r.height])]));
 export const pageHistory = (): { undo: boolean; redo: boolean } => ({ undo: history.canUndo, redo: history.canRedo });
 
 /** One change at a time, each on the latest data: two quick edits, or two windows, must not undo each other. */

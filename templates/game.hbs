@@ -1,12 +1,12 @@
 <section class="tab sr-tab {{tabs.game.cssClass}}" data-group="primary" data-tab="game">
 <div class="sr-columns">
   <div class="sr-column sr-game">
-    <div class="sr-group"><h3>{{localize "SHOWRUNNER.Settings.Observer.Name"}} {{#if game.user}}<small class="{{#if game.online}}sr-ok{{/if}}">{{#if game.online}}{{localize "SHOWRUNNER.Camera.Online"}}{{else}}{{localize "SHOWRUNNER.Camera.Offline"}}{{/if}}</small>{{/if}}</h3>
+    <div class="sr-group" data-guide="observer"><h3>{{localize "SHOWRUNNER.Settings.Observer.Name"}} {{#if game.user}}<small class="{{#if game.online}}sr-ok{{/if}}">{{#if game.online}}{{localize "SHOWRUNNER.Camera.Online"}}{{else}}{{localize "SHOWRUNNER.Camera.Offline"}}{{/if}}</small>{{/if}}</h3>
       <select name="observer" aria-label="{{localize "SHOWRUNNER.Settings.Observer.Name"}}">{{selectOptions game.users selected=game.user valueAttr="value" labelAttr="label"}}</select>
       <p class="hint">{{localize "SHOWRUNNER.Settings.Observer.Hint"}}</p>
       {{#if game.blind}}<p class="sr-notice"><span>{{localize "SHOWRUNNER.Setup.Blind" names=game.blind}}</span><button type="button" data-action="permit">{{localize "SHOWRUNNER.Setup.Permit"}}</button></p>{{/if}}
     </div>
-    <div class="sr-group"><h3>{{localize "SHOWRUNNER.Game.HideTitle"}}</h3>
+    <div class="sr-group" data-guide="hide"><h3>{{localize "SHOWRUNNER.Game.HideTitle"}}</h3>
       <label class="checkbox"><input type="checkbox" name="hideInterface" {{checked game.hiding}}> <span>{{localize "SHOWRUNNER.Game.Interface"}}<small>{{localize "SHOWRUNNER.Game.InterfaceHint"}}</small></span></label>
       {{#if game.hiding}}
       {{#each game.panels}}<label class="checkbox" data-tooltip="{{selector}}"><input type="checkbox" name="panel" value="{{selector}}" {{checked checked}}> <span>{{label}}</span></label>{{/each}}

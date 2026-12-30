@@ -2,9 +2,11 @@ import { BAR_LOOKS, cleanRect, CHOICES, createStyle, FIXED_BOX, FIXED_IMAGE, FIX
 import { renderPiece, type View } from '../render.js';
 import { followRehearsal } from '../rehearsal.js';
 import { changePage, MODULE_ID, onStoreChange, readLayout, startRehearsal } from '../store.js';
+import { personOf } from '../samples.js';
 import { PATH_PREFIX, rehearsal, t } from '../systems/adapter.js';
 import { adapter } from '../systems/index.js';
 import { catalogue, filterCatalogue, keepOpen, look, PARTIALS, readForm } from './look.js';
+import { guideOpen, offerGuide, showGuide } from './guide.js';
 import { openWindow } from './single.js';
 
 const ID = 'showrunner-card';
@@ -81,6 +83,7 @@ function define(): any {
         undo(this: any) { return this.travel(this.past, this.future); },
         redo(this: any) { return this.travel(this.future, this.past); },
         tryBars: () => startRehearsal(),
+        guide(this: any) { return showGuide('card', this); },
       },
     };
 
@@ -100,6 +103,7 @@ function define(): any {
     adding = false;
     side: 'style' | 'position' = 'style';
     opened = new Set<string>();
+    offered = new Set<string>();
     past: Block[] = [];
     future: Block[] = [];
     dragging = false;
@@ -110,7 +114,7 @@ function define(): any {
     #hook: number | null = null;
     #mine = true;
     #watch = (event: Event): void => { this.#mine = !!this.element?.contains(event.target as Node); };
-    #keys = (event: KeyboardEvent): void => { if (this.#mine && this.rendered && !this.minimized) this.key(event); };
+    #keys = (event: KeyboardEvent): void => { if (this.#mine && !guideOpen() && this.rendered && !this.minimized) this.key(event); };
 
     constructor(options?: object) {
       const open = openWindow(ID);
@@ -235,14 +239,14 @@ function define(): any {
     async _prepareContext(): Promise<object> {
       const { block } = this;
       if (!block) return { gone: true };
-      const actors = block.actors.map((id) => game.actors.get(id)).filter(Boolean);
+      const actors = block.actors.map((id) => personOf(id)).filter(Boolean);
       if (!actors.some((a: any) => a.id === this.actorId)) { this.actorId = actors[0]?.id ?? ''; this.only = false; }
       const shown = this.shown(block);
       const selected = shown.find((i) => i.id === this.itemId);
       if (!block.items.some((i) => i.id === this.itemId)) this.itemId = null;
       const fields = adapter().fields();
       const label = (i: Item): string => (i.field === FIXED_TEXT ? i.text || t('Card.Text') : i.field === FIXED_BOX ? t('Card.Box') : i.field === FIXED_IMAGE ? i.image.split('/').pop() || t('Card.Image') : fields.find((f) => f.id === i.field)?.label ?? i.field.slice(PATH_PREFIX.length));
-      const name = game.actors.get(this.actorId)?.name ?? '';
+      const name = personOf(this.actorId)?.name ?? '';
       const own = block.exceptions[this.actorId];
       const kind = selected && (IMAGES.includes(selected.field) ? { image: true, box: true } : [FIXED_BOX, FIXED_IMAGE].includes(selected.field) ? { box: true, image: selected.field === FIXED_IMAGE && selected.slices === 1 } : BARS.includes(selected.field) ? { bar: true, text: true, box: true } : { text: true, labels: ![FIXED_TEXT, 'name', 'tokenName'].includes(selected.field), box: true }) || null;
       return {
@@ -309,6 +313,17 @@ function define(): any {
       this.#resize = new ResizeObserver(() => this.fit());
       this.#resize.observe(stage);
       await this.draw();
+      void offerGuide('card', this as any);
+    }
+
+    /** The guide explains the options: something has to be chosen, best of all a bar. */
+    async prepare(): Promise<void> {
+      const items = this.block?.items ?? [];
+      if (!this.itemId) await this.select((items.find((i) => BARS.includes(i.field)) ?? items.at(-1))?.id ?? null);
+    }
+
+    _getHeaderControls(): object[] {
+      return [...super._getHeaderControls(), { icon: 'fa-solid fa-circle-question', label: 'SHOWRUNNER.Guide.Open', action: 'guide' }];
     }
 
     _onClose(options: object): void {

@@ -1,11 +1,12 @@
 <section class="tab sr-tab {{tabs.overlays.cssClass}}" data-group="primary" data-tab="overlays">
 {{#each problems}}<p class="sr-notice"><span>{{text}}</span>{{#if button}}<button type="button" data-action="setup">{{button}}</button>{{/if}}</p>{{/each}}
+{{#if samples}}<p class="sr-notice sr-sample-note"><span>{{localize "SHOWRUNNER.Samples.Notice"}}</span><button type="button" data-action="useSamples" {{disabled noParty}} {{#if noParty}}data-tooltip="{{localize "SHOWRUNNER.Samples.NoParty"}}"{{/if}}><i class="fa-solid fa-users"></i> {{localize "SHOWRUNNER.Samples.Use"}}</button><button type="button" data-action="dropSamples"><i class="fa-solid fa-trash"></i> {{localize "SHOWRUNNER.Samples.Drop"}}</button></p>{{/if}}
 <div class="sr-editor">
   <aside class="sr-left">
     <button type="button" class="bright" data-action="addOverlay"><i class="fa-solid fa-plus"></i> {{localize "SHOWRUNNER.Pieces.Add"}}</button>
     <div class="sr-list">
       {{#each blocks}}
-      <div class="sr-row {{#if active}}active{{/if}}" data-id="{{id}}"><a data-action="select" data-id="{{id}}"><i class="fa-solid fa-fw {{icon}}"></i> <span>{{name}}</span>{{#if (gt count 1)}} <small>×{{count}}</small>{{/if}}</a>{{#if waiting}}<i class="fa-solid fa-circle sr-waiting" data-tooltip="{{localize "SHOWRUNNER.Pieces.NotSent"}}"></i>{{/if}}<button type="button" class="icon fa-solid fa-ellipsis-vertical sr-more" data-tooltip aria-label="{{localize "SHOWRUNNER.Pieces.More"}}"></button></div>
+      <div class="sr-row {{#if active}}active{{/if}}" data-id="{{id}}"><a data-action="select" data-id="{{id}}"><i class="fa-solid fa-fw {{icon}}"></i> <span>{{name}}</span>{{#if (gt count 1)}} <small>×{{count}}</small>{{/if}}</a>{{#if sample}}<i class="fa-solid fa-flask sr-tag" data-tooltip="{{localize "SHOWRUNNER.Samples.Tag"}}"></i>{{/if}}{{#if waiting}}<i class="fa-solid fa-circle sr-waiting" data-tooltip="{{localize "SHOWRUNNER.Pieces.NotSent"}}"></i>{{/if}}<button type="button" class="icon fa-solid fa-ellipsis-vertical sr-more" data-tooltip aria-label="{{localize "SHOWRUNNER.Pieces.More"}}"></button></div>
       {{else}}<p class="hint">{{localize "SHOWRUNNER.Pieces.None"}}</p>{{/each}}
     </div>
     <div class="sr-bottom">
@@ -29,7 +30,7 @@
       <span class="sr-space"></span>
       {{#if total}}<button type="button" data-action="tryBars"><i class="fa-solid fa-play"></i> {{localize "SHOWRUNNER.Pieces.TryBars"}}</button>{{/if}}
     </div>
-    <div class="sr-preview"><div class="sr-preview-page"></div>{{#unless total}}<p>{{localize "SHOWRUNNER.Pieces.Empty"}}</p>{{/unless}}</div>
+    <div class="sr-preview"><div class="sr-preview-page"></div>{{#unless total}}<div class="sr-empty"><p>{{localize "SHOWRUNNER.Pieces.Empty"}}</p>{{#if empty}}<button type="button" data-action="showSamples">{{localize "SHOWRUNNER.Samples.Show"}}</button>{{/if}}</div>{{/unless}}</div>
     <p class="hint">{{localize "SHOWRUNNER.Pieces.PageHint"}}</p>
     {{#if isChat}}<label class="checkbox"><input type="checkbox" name="sample" {{checked sample}}> <span>{{localize "SHOWRUNNER.Chat.Sample"}} <small>{{localize "SHOWRUNNER.Chat.SampleHint"}}</small></span></label>{{/if}}
   </section>
@@ -50,7 +51,7 @@
     <p class="hint">{{localize "SHOWRUNNER.Block.Secrets"}}</p>
     {{/if}}
     {{#if hasActors}}
-    <div class="sr-group"><h4>{{localize "SHOWRUNNER.Block.Actors"}} <a data-action="wholeParty">{{localize "SHOWRUNNER.Block.Party"}}</a></h4>
+    <div class="sr-group"><h4>{{localize "SHOWRUNNER.Block.Actors"}}{{#unless block.sample}} <a data-action="wholeParty">{{localize "SHOWRUNNER.Block.Party"}}</a>{{/unless}}</h4>
       {{#each actors}}<label class="checkbox"><input type="checkbox" name="actor" value="{{id}}" {{checked checked}} data-save> <span>{{name}}</span></label>{{else}}<p class="hint">{{localize "SHOWRUNNER.Block.NoActors"}}</p>{{/each}}</div>
     {{/if}}
     {{#if isData}}

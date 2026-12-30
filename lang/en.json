@@ -45,7 +45,9 @@
       "More": "More",
       "CannotGoBack": "The overlays were changed elsewhere in the meantime, so there is no way back.",
       "RefreshHint": "Reads the avatars again and updates the overlays that are not live.",
-      "LookClosely": "Look Closely"
+      "LookClosely": "Look Closely",
+      "DropSamples": "Delete the Samples",
+      "DropSamplesText": "Delete all the sample overlays? Your own ones stay."
     },
     "Game": {
       "Copy": "Copy Game URL",
@@ -250,7 +252,11 @@
       "Manual": "Set up OBS by hand",
       "UpToDate": "OBS is up to date",
       "LastSent": "Scene \"{scene}\", last sent {time}",
-      "NeverSent": "Never sent to OBS"
+      "NeverSent": "Never sent to OBS",
+      "Offline": "OBS page offline",
+      "GoneHint": "The OBS user is not in the game. In OBS open Interact on a Foundry source, move the pointer over it and log in.",
+      "Gone": "The OBS user has left the game: the overlays are not on stream. If it does not come back, open Interact on a Foundry source in OBS and log in.",
+      "Back": "The OBS user is back in the game."
     },
     "Images": {
       "Title": "Shared Images",
@@ -492,6 +498,11 @@
         "Name": "OBS",
         "Label": "Open OBS",
         "Hint": "Address, password, scene and the manual way."
+      },
+      "guide": {
+        "Name": "Guide",
+        "Label": "Restart Guide",
+        "Hint": "Shows the guide again the next time each Showrunner window is opened, starting now with Overlays."
       }
     },
     "Setup": {
@@ -577,6 +588,154 @@
       "semibold": "Semibold",
       "bold": "Bold",
       "black": "Black"
+    },
+    "Samples": {
+      "Notice": "These are samples with made-up characters. They never go on stream. Try them out, then keep them or delete them.",
+      "Use": "Use with My Party",
+      "Drop": "Delete Samples",
+      "NoParty": "First give a player a character.",
+      "Show": "Show Sample Overlays",
+      "Tag": "Sample: never on stream",
+      "Title": "Episode Title",
+      "Text": "Episode 1: The Sunken Crypt"
+    },
+    "Guide": {
+      "Open": "Guide",
+      "Next": "Next",
+      "Back": "Back",
+      "Skip": "Skip",
+      "Done": "Done",
+      "Never": "Don't show this again",
+      "overlays": {
+        "welcome": {
+          "Title": "Welcome to Showrunner",
+          "Text": "Here you prepare what your viewers see over the map: characters, hit points, chat, turns. Each window explains itself the first time you open it. It takes a minute."
+        },
+        "samples": {
+          "Title": "A scene to practice on",
+          "Text": "These overlays are samples with made-up characters, and never go on stream. Change them as you like. \"Use with My Party\" puts your characters in them; \"Delete Samples\" gives you an empty page."
+        },
+        "add": {
+          "Title": "Add an overlay",
+          "Text": "Choose what to show: a card for each character, a bar, the chat, the turn order or a text. You see what each one looks like before you add it."
+        },
+        "list": {
+          "Title": "Your overlays",
+          "Text": "Click one to change it. The three dots, or a right click, duplicate, export or delete it. An orange dot means that OBS does not have its latest place or size."
+        },
+        "preview": {
+          "Title": "The page OBS reads",
+          "Text": "This is not your scene: every piece has its own spot here, and you arrange them in OBS. Click a piece to choose its overlay."
+        },
+        "tools": {
+          "Title": "Look and try",
+          "Text": "Undo and redo your changes, look at one overlay up close, or press Try Live Effects to see hits, cures and turns. No sheet is touched."
+        },
+        "options": {
+          "Title": "Options of the chosen overlay",
+          "Text": "Content is what it shows and for which characters. Style is how it looks: font, colors, borders and bars. A Character Card has its own editor."
+        },
+        "files": {
+          "Title": "Portraits and files",
+          "Text": "Avatar Images takes portraits from a folder: akra_obs.webp is for Akra. Import and Export save your overlays in a file, for a backup or another world."
+        },
+        "send": {
+          "Title": "Send to OBS",
+          "Text": "One click creates everything in OBS, or updates it. On the left you read what is still to be sent. Colors and values update by themselves: send again only after adding, moving or resizing."
+        }
+      },
+      "game": {
+        "welcome": {
+          "Title": "Game View",
+          "Text": "OBS enters your world as a player, with a user of its own. This page decides what that user sees on the map."
+        },
+        "observer": {
+          "Title": "The OBS user",
+          "Text": "Choose the user OBS logs in with: a player, never a GM. It needs the Observer permission on the characters, and Setup can give it for you. Its page never makes a sound."
+        },
+        "hide": {
+          "Title": "Hide the interface",
+          "Text": "Tick Foundry interface and only the map stays on stream. The panels of your other modules appear here, ready to be ticked too."
+        },
+        "camera": {
+          "Title": "The camera",
+          "Text": "Let the map on stream follow some tokens, the party or whoever is acting. Your own view and the ones of your players do not move."
+        },
+        "images": {
+          "Title": "Images for the players",
+          "Text": "The images you show to your players can appear on stream too, without their window. Drag the box to choose where, then press Test on Stream."
+        }
+      },
+      "obs": {
+        "welcome": {
+          "Title": "OBS",
+          "Text": "Showrunner talks to OBS directly: there is no plugin or script to install. OBS has to be open."
+        },
+        "connection": {
+          "Title": "Connection",
+          "Text": "In OBS turn on the WebSocket server, copy its password here and press Test Connection. It stays in this browser only."
+        },
+        "target": {
+          "Title": "Destination",
+          "Text": "After the test, choose the scene to fill. Nothing is ever deleted in OBS, and what you moved there stays where it is. Reload opens the Foundry pages again."
+        },
+        "manual": {
+          "Title": "By hand",
+          "Text": "If you cannot connect, here are the addresses for the browser sources and the numbers to crop each piece."
+        },
+        "send": {
+          "Title": "The first time",
+          "Text": "Press Send to OBS, then in OBS right-click a Foundry source, choose Interact and log in as the OBS user. The login page is hidden from the stream: it appears when the pointer is over it."
+        }
+      },
+      "card": {
+        "welcome": {
+          "Title": "The Card Editor",
+          "Text": "You design one card, and every character gets it with its own values. Any element can go anywhere, also over another one."
+        },
+        "add": {
+          "Title": "Add an element",
+          "Text": "Hit points, Armor Class, abilities, conditions, a fixed text, a box or a picture of yours. Turn Frame lights up the card of who is acting."
+        },
+        "layers": {
+          "Title": "What is in front",
+          "Text": "The first of the list is on top. Drag a row to change the order, click it to choose the element."
+        },
+        "stage": {
+          "Title": "The card",
+          "Text": "Drag an element to move it and its corners to resize it. It snaps to the others: hold Alt to place it freely, or use the arrow keys."
+        },
+        "options": {
+          "Title": "Options of the element",
+          "Text": "Style changes its look; for a bar start from a ready one. Position has the exact numbers, the alignment, and when to show it: always, only on the turn, or only at 0 hit points."
+        },
+        "states": {
+          "Title": "See every situation",
+          "Text": "Look at the card as it is on its turn or at 0 hit points, or press Try Live Effects to see it all move."
+        },
+        "only": {
+          "Title": "One character is different?",
+          "Text": "Tick this to move or hide elements for the shown character alone. The others do not change."
+        },
+        "whole": {
+          "Title": "The whole card",
+          "Text": "Its size, the grid, and how gray it becomes at 0 hit points."
+        }
+      },
+      "setup": {
+        "welcome": {
+          "Title": "Setup",
+          "Text": "Five things have to be ready before a live. This window checks them for you."
+        },
+        "steps": {
+          "Title": "What is ready",
+          "Text": "A green tick is fine. An orange triangle needs you: its button takes you to the right place, and the list updates by itself."
+        },
+        "alone": {
+          "Title": "A reminder",
+          "Text": "Tick this and Setup opens by itself when you enter the world and something is missing."
+        }
+      }
     }
   }
 }

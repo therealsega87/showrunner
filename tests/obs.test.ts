@@ -155,10 +155,12 @@ it('finds the piece under a crop', () => {
 it('tells every source which page it is for, and keeps the CSS written by the user', async () => {
   const obs = fakeObs({ Main: [cropped(rect(0, 0))] }, { Pezzi: { url: 'http://f/stream?showrunner', width: 1920, height: 1080, css: 'body { color: red; }' }, Map: { url: 'http://f/game' }, Theirs: { url: 'http://other/game' }, Web: { url: 'http://f/news' } });
   await syncObs(obs.request, plan({ a: rect(0, 0) }));
-  expect(obs.inputs.Pezzi.css).toBe('body { color: red; }\n:root { --showrunner-page: overlays; }');
-  expect(obs.inputs.Map.css).toMatch(/background-color.*\n:root \{ --showrunner-page: game; \}$/);
+  expect(obs.inputs.Pezzi.css).toMatch(/^body \{ color: red; \}\n[^]*body\.vtt[^]*\n:root \{ --showrunner-page: overlays; \}$/);
+  expect(obs.inputs.Map.css).toMatch(/background-color[^]*\n:root \{ --showrunner-page: game; \}$/);
   expect([obs.inputs.Theirs.css, obs.inputs.Web.css]).toEqual([undefined, undefined]);
-  expect(markCss(markCss('x', 'game'), 'overlays')).toBe('x\n:root { --showrunner-page: overlays; }');
+  expect(markCss(markCss('x', 'game'), 'overlays')).toBe(markCss('x', 'overlays'));
+  // The CSS written by the versions before 0.7.1.
+  expect(markCss('x\n:root { --showrunner-page: game; }', 'game')).toBe(markCss('x', 'game'));
   obs.calls.length = 0;
   await syncObs(obs.request, plan({ a: rect(0, 0) }));
   expect(obs.calls).not.toContain('SetInputSettings');

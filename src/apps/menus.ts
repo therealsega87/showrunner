@@ -1,4 +1,5 @@
 import { MODULE_ID } from '../store.js';
+import { restartGuides } from './guide.js';
 import { openMain } from './main-window.js';
 import { openSetup } from './setup.js';
 
@@ -23,4 +24,5 @@ export function registerMenus(): void {
   menu('overlays', 'fa-layer-group', () => openMain('overlays'));
   menu('game', 'fa-map', () => openMain('game'));
   menu('obs', 'fa-plug', () => openMain('obs'));
+  menu('guide', 'fa-circle-question', async () => { await restartGuides(); return openMain('overlays'); });
 }

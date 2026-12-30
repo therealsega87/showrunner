@@ -32,11 +32,19 @@ export const isGameUrl = (url: unknown): boolean => !!parse(url)?.pathname.endsW
 /** What OBS puts in every page of a browser source, unless the user changes it. */
 const OBS_CSS = 'body { background-color: rgba(0, 0, 0, 0); margin: 0px auto; overflow: hidden; }';
 /**
+ * After a restart Foundry asks to log in, and its page would be on stream. Only the pages of a game have this class: any other
+ * one is transparent until the pointer is on it, as it is when somebody opens Interact to log in.
+ */
+const LOGIN_NOTE = '\n/* Showrunner: hides the login page. Move the pointer over it to see it. */';
+// The background of the body fills the whole page, whatever its opacity.
+const LOGIN_CSS = '\n:root:not(:has(> body.vtt)):not(:hover), :root:not(:has(> body.vtt)):not(:hover) > body { background: none !important; opacity: 0 !important; }';
+
+/**
  * Writes in the source which page it is for. OBS adds this style to every page the source opens, also after a login that
  * took it to the wrong one: there Showrunner reads it and goes back.
  */
 export const markCss = (css: unknown, page: 'overlays' | 'game'): string =>
-  `${(typeof css === 'string' ? css : OBS_CSS).replace(/\s*:root \{ --showrunner-page: \w+; \}/g, '')}\n:root { --showrunner-page: ${page}; }`;
+  `${[LOGIN_CSS, LOGIN_NOTE].reduce((text, ours) => text.replaceAll(ours, ''), typeof css === 'string' ? css : OBS_CSS).replace(/\s*:root \{ --showrunner-page: \w+; \}/g, '')}${LOGIN_NOTE}${LOGIN_CSS}\n:root { --showrunner-page: ${page}; }`;
 
 async function markPages(request: Request, inputs: Input[], server?: string): Promise<void> {
   for (const { name, settings } of inputs) {

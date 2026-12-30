@@ -300,7 +300,8 @@ body.sr-own-images .image-popout { display: none !important; }
 .sr-place-numbers label { display: flex; flex-direction: column; gap: 2px; font-size: var(--font-size-12, 12px); }
 .sr-footer { flex: none; display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--sr-line); padding-top: 12px; }
 .sr-footer > div { flex: 1; min-width: 0; }
-.sr-footer > div > span { margin-left: 10px; opacity: 0.8; }
+.sr-footer > div > * + * { margin-left: 10px; }
+.sr-footer > div > span { opacity: 0.8; }
 .showrunner .sr-footer button { flex: none; width: auto; padding-inline: 18px; }
 
 /* Looks to start from. */
@@ -348,3 +349,28 @@ body.sr-own-images .image-popout { display: none !important; }
 .sr-guide { position: absolute; background: #35d0ff; pointer-events: none; }
 .sr-guide[data-axis="x"] { top: 0; bottom: 0; width: calc(1px / var(--sr-zoom)); }
 .sr-guide[data-axis="y"] { left: 0; right: 0; height: calc(1px / var(--sr-zoom)); }
+
+/* The guide. A modal dialog as large as the screen: the light part is a hole in its shadow. */
+.sr-tour { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: #f0e6d2; font-family: var(--font-primary, Signika, sans-serif); }
+.sr-tour::backdrop { background: none; }
+.sr-tour-hole { position: absolute; border: 2px solid #ee9b3a; border-radius: 8px; box-shadow: 0 0 0 200vmax rgb(5 4 10 / 0.74); transition: left 0.2s, top 0.2s, width 0.2s, height 0.2s; }
+.sr-tour-none { left: 50%; top: 50%; width: 0; height: 0; border-color: transparent; }
+.sr-tour-card { position: absolute; box-sizing: border-box; width: min(360px, calc(100vw - 24px)); padding: 16px 18px; border: 1px solid #ee9b3a; border-radius: 8px; background: #17141f; box-shadow: 0 8px 30px #000; }
+.sr-tour-center { left: 50%; top: 45%; width: min(460px, calc(100vw - 24px)); transform: translate(-50%, -50%); }
+.sr-tour-card small { opacity: 0.7; }
+.sr-tour .sr-tour-card h3 { margin: 2px 0 8px; border: 0; font-size: 19px; font-weight: 700; color: #ffc27a; }
+.sr-tour .sr-tour-card p { margin: 0; font-size: 15px; line-height: 1.5; }
+.sr-tour-bar { position: absolute; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #5a4d3d; border-radius: 8px; background: #17141f; }
+.sr-tour-up { bottom: auto; top: 20px; }
+.sr-tour .sr-tour-bar label { margin-right: 14px; cursor: pointer; }
+.sr-tour .sr-tour-bar button { width: auto; min-width: 88px; height: 36px; border: 1px solid #8d7f70; border-radius: 4px; background: #0b0a13; color: #f0e6d2; }
+.sr-tour .sr-tour-bar button.bright { background: #ee9b3a; border-color: #ee9b3a; color: #0b0a13; font-weight: 700; }
+.sr-tour .sr-tour-bar button:disabled { opacity: 0.4; }
+.sr-tour .sr-tour-bar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.sr-tour [hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .sr-tour-hole { transition: none; } }
+
+.sr-tag { flex: none; color: #8fd0ff; font-size: 12px; }
+.sr-steps-list { display: flex; flex-direction: column; gap: 9px; }
+.sr-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 20%; text-align: center; color: #ddd; }
+.showrunner .sr-empty button { width: auto; }

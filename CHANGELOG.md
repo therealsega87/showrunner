@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.7.1
+
+**First use**
+
+- **A guide in every window.** The first time you open Overlays, Game View, OBS, the Card Editor and Setup, a guide shows what each part is for, one step at a time. Skip it, turn it off with "Don't show this again", or open it from the menu of the window. **Restart Guide** is in the module settings.
+- **Sample overlays in a new world**, with made-up characters, to try everything at once. They never go on stream. "Use with My Party" makes them yours.
+
+**During a live**
+
+- **A lost connection no longer stops the stream.** The overlays kept their old values for ever, and the map became an error page after about 5 seconds. Now the pages in OBS keep trying, and load again when the server is back.
+- **The login page is hidden from the stream** after Foundry restarts. In OBS open Interact and move the pointer over the page to see it.
+- **A warning when the OBS user leaves the game**, in a message and at the bottom of the window.
+- **The pages in OBS never make a sound**, so music is not heard twice. Animated maps play there without a click.
+
+**Fixed**
+
+- Undo did nothing after changing the characters of an overlay that was not the last one.
+
+After the update press Send to OBS, or Reload Foundry Pages in OBS, once: it hides the login page in the sources you already have.
+
 ## 0.7.0
 
 **Chat and turns**

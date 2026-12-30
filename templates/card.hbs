@@ -5,12 +5,12 @@
   <button type="button" class="icon fa-solid fa-rotate-right" data-action="redo" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Redo"}}" {{disabled (not canRedo)}}></button>
   {{#if actors.length}}
   <select name="actorId" aria-label="{{localize "SHOWRUNNER.Card.Character"}}">{{selectOptions actors selected=actorId valueAttr="value" labelAttr="label"}}</select>
-  <label class="checkbox" data-tooltip="{{localize "SHOWRUNNER.Card.OnlyHint"}}"><input type="checkbox" name="only" {{checked only}}> <span>{{localize "SHOWRUNNER.Card.Only" name=name}}</span></label>
+  <label class="checkbox" data-guide="only" data-tooltip="{{localize "SHOWRUNNER.Card.OnlyHint"}}"><input type="checkbox" name="only" {{checked only}}> <span>{{localize "SHOWRUNNER.Card.Only" name=name}}</span></label>
   {{#if own}}{{#if only}}<button type="button" data-action="reset"><i class="fa-solid fa-arrows-rotate"></i> {{localize "SHOWRUNNER.Card.Reset"}}</button>{{/if}}{{/if}}
   {{/if}}
   <span class="sr-space"></span>
-  <label>{{localize "SHOWRUNNER.Card.View"}}</label>{{> "modules/showrunner/templates/seg.hbs" name="state" options=states value=state}}
-  <button type="button" data-action="tryBars"><i class="fa-solid fa-play"></i> {{localize "SHOWRUNNER.Pieces.TryBars"}}</button>
+  <div class="sr-tools" data-guide="states"><label>{{localize "SHOWRUNNER.Card.View"}}</label>{{> "modules/showrunner/templates/seg.hbs" name="state" options=states value=state}}
+  <button type="button" data-action="tryBars"><i class="fa-solid fa-play"></i> {{localize "SHOWRUNNER.Pieces.TryBars"}}</button></div>
 </div>
 {{#unless actors.length}}<p class="sr-notice"><span>{{localize "SHOWRUNNER.Card.NoCharacter"}}</span></p>{{/unless}}
 {{#if own}}{{#unless only}}<p class="sr-notice"><span>{{localize "SHOWRUNNER.Card.Own" name=name}}</span></p>{{/unless}}{{/if}}

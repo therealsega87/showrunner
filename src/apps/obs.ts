@@ -1,7 +1,7 @@
 import type { Rect } from '../model.js';
 import { connectObs, ObsError, type Obs } from '../obs/client.js';
 import { matchingScene, NAMES, reloadPages, sceneNames, syncObs } from '../obs/sync.js';
-import { readLayout, readObs, readSent, writeObs, writeSent } from '../store.js';
+import { readAir, readObs, readSent, writeObs, writeSent } from '../store.js';
 import { t } from '../systems/adapter.js';
 
 /** The scenes seen in the last connection, and the one chosen by the GM. */
@@ -45,7 +45,7 @@ export async function sendToObs(): Promise<boolean> {
 }
 
 async function send(scene: string, create: boolean): Promise<'done' | 'failed' | 'no scene'> {
-  const { pieces } = readLayout();
+  const { pieces } = readAir();
   const sent = readSent();
   const result = await withObs(async ({ request }) => {
     // Renamed or deleted in OBS: let the GM choose, instead of making everything twice.
@@ -92,7 +92,7 @@ export function bindObs(root: HTMLElement): void {
 
 /** Asks OBS for its scenes, and proposes the one used last, or the one that already has our overlays. */
 export async function lookAtObs(): Promise<boolean> {
-  const found = await withObs(async ({ request }) => ({ names: await sceneNames(request), match: await matchingScene(request, readLayout().pieces) }));
+  const found = await withObs(async ({ request }) => ({ names: await sceneNames(request), match: await matchingScene(request, readAir().pieces) }));
   scenes = found?.names ?? [];
   const [last] = readSent().scenes;
   if (!scenes.includes(chosen)) chosen = scenes.includes(last) ? last : found?.match ?? newScene();
