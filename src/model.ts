@@ -12,6 +12,9 @@ export const CHOICES = {
   align: ['left', 'center', 'right'],
   shadow: ['none', 'soft', 'outline'],
   fit: ['cover', 'contain'],
+  focus: ['top', 'center', 'bottom'],
+  cardSides: ['all', 'horizontal', 'left', 'bottom'],
+  totalAlign: ['left', 'center', 'right'],
   bar: ['solid', 'gradient', 'segments', 'vertical', 'ring'],
   temp: ['over', 'above', 'none'],
   when: ['always', 'turn', 'other', 'down'],
@@ -27,6 +30,11 @@ export interface BlockStyle {
   color: string;
   shadow: (typeof CHOICES.shadow)[number];
   fit: (typeof CHOICES.fit)[number];
+  /** The part of a picture that stays, or where a smaller one rests. */
+  focus: (typeof CHOICES.focus)[number];
+  weight: number;
+  /** Percent of the font size. */
+  labelSize: number;
   /** The box around text, bars and pictures. The fill color is used by the "custom" box only. */
   fill: string;
   opacity: number;
@@ -49,27 +57,32 @@ export interface BlockStyle {
   turnFill: string;
   turnColor: string;
   turnGap: number;
+  /** A bar above and below the whole turn order. */
+  turnEdge: number;
+  turnEdgeColor: string;
 }
 
 /** Every part of Foundry's own chat card. Used only when "custom" is on. */
 export interface ChatStyle {
   custom: boolean;
   gap: number;
+  cardSides: (typeof CHOICES.cardSides)[number];
   cardColor: string; cardOpacity: number; cardBorder: number; cardBorderColor: string; cardRadius: number; cardPadding: number;
   accent: number; accentColor: string;
   nameFont: string; nameSize: number; nameColor: string;
   titleFont: string; titleSize: number; titleColor: string;
   textFont: string; textSize: number; textColor: string;
   rollColor: string; rollOpacity: number; rollBorder: number; rollBorderColor: string; rollRadius: number;
-  totalFont: string; totalSize: number; totalColor: string;
+  totalFont: string; totalSize: number; totalColor: string; totalAlign: (typeof CHOICES.totalAlign)[number];
   dieColor: string; dieText: string; criticalColor: string; fumbleColor: string;
-  portrait: boolean; time: boolean; die: boolean; tags: boolean; buttons: boolean;
+  formula: boolean; portrait: boolean; time: boolean; die: boolean; tags: boolean; buttons: boolean;
 }
 
 /** An element of a card: a stat, a fixed text or a plain box, wherever the GM puts it. Later ones are drawn on top. */
 export interface Item extends Rect {
   id: string;
   field: string;
+  /** What a fixed text says, or another label for a stat. */
   text: string;
   style: BlockStyle;
   /** Always, only while the character is acting, only while it is not, or only at 0 hit points. */
@@ -143,20 +156,20 @@ const SIZES: Record<BlockKind, [number, number]> = { data: [320, 120], card: [24
 export const emptyPage = (): PageData => ({ version: 1, blocks: [], places: {}, refresh: 0 });
 
 export const createStyle = (): BlockStyle => ({
-  columns: 1, labels: 'none', box: 'none', align: 'left', font: 'Signika', size: 32, color: '#ffffff', shadow: 'none', fit: 'cover',
+  columns: 1, labels: 'none', box: 'none', align: 'left', font: 'Signika', size: 32, color: '#ffffff', shadow: 'none', fit: 'cover', focus: 'top', weight: 700, labelSize: 60,
   fill: '#15131a', opacity: 100, border: 0, borderColor: '#c9a227', radius: 0,
   bar: 'solid', barSize: 0, segments: 10, barHigh: '#4fae5b', barMiddle: '#e8a22e', barLow: '#d8453b', barBack: '#000000',
   temp: 'over', tempColor: '#4fb3ff', numbers: false, trail: true,
-  turnFill: '#a4501f', turnColor: '#ffffff', turnGap: 4,
+  turnFill: '#a4501f', turnColor: '#ffffff', turnGap: 4, turnEdge: 0, turnEdgeColor: '#2b0f1c',
 });
 
 const LIGHT: ChatStyle = {
-  custom: false, gap: 6,
+  custom: false, gap: 6, cardSides: 'all',
   cardColor: '#ece8de', cardOpacity: 100, cardBorder: 0, cardBorderColor: '#8a7f6a', cardRadius: 6, cardPadding: 8, accent: 0, accentColor: '#7a1f1f',
   nameFont: 'Signika', nameSize: 18, nameColor: '#191813', titleFont: 'Signika', titleSize: 14, titleColor: '#4b4a44', textFont: 'Signika', textSize: 14, textColor: '#191813',
-  rollColor: '#000000', rollOpacity: 8, rollBorder: 1, rollBorderColor: '#9f9a8c', rollRadius: 4, totalFont: 'Signika', totalSize: 22, totalColor: '#191813',
+  rollColor: '#000000', rollOpacity: 8, rollBorder: 1, rollBorderColor: '#9f9a8c', rollRadius: 4, totalFont: 'Signika', totalSize: 22, totalColor: '#191813', totalAlign: 'center',
   dieColor: '#8d887b', dieText: '#ffffff', criticalColor: '#1d7a2f', fumbleColor: '#b3261e',
-  portrait: false, time: true, die: true, tags: true, buttons: false,
+  formula: true, portrait: false, time: true, die: true, tags: true, buttons: false,
 };
 /** Starting points for the chat. The GM changes any part afterwards. */
 export const CHAT_LOOKS: Record<string, ChatStyle> = {
@@ -178,7 +191,7 @@ export function createBlock(kind: BlockKind, id: string, name: string): Block {
   return {
     id, name, kind, width, height,
     fields: [], actors: [], live: true, text: '', messages: 5, rollsOnly: false,
-    style: { ...createStyle(), box: kind === 'chat' ? 'light' : 'none' },
+    style: { ...createStyle(), box: kind === 'chat' ? 'light' : 'none', weight: kind === 'text' || kind === 'turns' ? 400 : 700 },
     chat: { ...LIGHT }, items: [], exceptions: {}, slots: {}, downGray: 100, downDark: 25,
   };
 }
@@ -311,7 +324,7 @@ function cleanValues<T extends object>(raw: unknown, base: T, limits: Record<str
     return [key, HEX.test(old) && !HEX.test(value) ? old : value];
   })) as T;
 }
-const STYLE_LIMITS = { columns: [1, 12], size: [8, 400], border: [0, 40], radius: [0, 1000], barSize: [0, 400], segments: [2, 50], turnGap: [0, 100] } as const;
+const STYLE_LIMITS = { columns: [1, 12], size: [8, 400], border: [0, 40], radius: [0, 1000], barSize: [0, 400], segments: [2, 50], turnGap: [0, 100], turnEdge: [0, 100], weight: [100, 900], labelSize: [20, 200] } as const;
 const CHAT_LIMITS = { cardBorder: [0, 20], cardPadding: [0, 60], accent: [0, 40], nameSize: [6, 100], titleSize: [6, 100], textSize: [6, 100], totalSize: [6, 200], rollBorder: [0, 20] } as const;
 
 /** Before 0.5.0 a light or dark box always had round corners, and before 0.6.0 the acting row used the color of the others. */

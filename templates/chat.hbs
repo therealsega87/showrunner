@@ -6,6 +6,7 @@
 <details data-keep="chat-card"><summary>{{localize "SHOWRUNNER.Chat.Card"}}</summary>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Look.Fill"}}</label><div class="form-fields"><color-picker name="chat.cardColor" value="{{chat.style.cardColor}}" data-save></color-picker></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Look.Opacity"}}</label><div class="form-fields"><input type="number" name="chat.cardOpacity" value="{{chat.style.cardOpacity}}" min="0" max="100" data-save></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Chat.Sides"}}</label><div class="form-fields"><select name="chat.cardSides" data-save>{{selectOptions chat.choices.cardSides selected=chat.style.cardSides valueAttr="value" labelAttr="label"}}</select></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Look.Border"}}</label><div class="form-fields"><input type="number" name="chat.cardBorder" value="{{chat.style.cardBorder}}" min="0" max="20" data-save></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Look.BorderColor"}}</label><div class="form-fields"><color-picker name="chat.cardBorderColor" value="{{chat.style.cardBorderColor}}" data-save></color-picker></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Look.Radius"}}</label><div class="form-fields"><input type="number" name="chat.cardRadius" value="{{chat.style.cardRadius}}" min="0" max="100" data-save></div></div>
@@ -30,6 +31,7 @@
 <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Font"}}</label><div class="form-fields"><select name="chat.textFont" data-save>{{selectOptions chat.choices.font selected=chat.style.textFont valueAttr="value" labelAttr="label"}}</select></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Block.FontSize"}}</label><div class="form-fields"><input type="number" name="chat.textSize" value="{{chat.style.textSize}}" min="6" max="100" data-save></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Color"}}</label><div class="form-fields"><color-picker name="chat.textColor" value="{{chat.style.textColor}}" data-save></color-picker></div></div>
+<label class="checkbox"><input type="checkbox" name="chat.formula" {{checked chat.style.formula}} data-save> <span>{{localize "SHOWRUNNER.Chat.Formula"}}</span></label>
 <label class="checkbox"><input type="checkbox" name="chat.tags" {{checked chat.style.tags}} data-save> <span>{{localize "SHOWRUNNER.Chat.Tags"}}</span></label>
 <label class="checkbox"><input type="checkbox" name="chat.buttons" {{checked chat.style.buttons}} data-save> <span>{{localize "SHOWRUNNER.Chat.Buttons"}}</span></label>
 </details>
@@ -43,6 +45,7 @@
 <details data-keep="chat-total"><summary>{{localize "SHOWRUNNER.Chat.Total"}}</summary>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Font"}}</label><div class="form-fields"><select name="chat.totalFont" data-save>{{selectOptions chat.choices.font selected=chat.style.totalFont valueAttr="value" labelAttr="label"}}</select></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Block.FontSize"}}</label><div class="form-fields"><input type="number" name="chat.totalSize" value="{{chat.style.totalSize}}" min="6" max="200" data-save></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Align"}}</label><div class="form-fields"><select name="chat.totalAlign" data-save>{{selectOptions chat.choices.totalAlign selected=chat.style.totalAlign valueAttr="value" labelAttr="label"}}</select></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Color"}}</label><div class="form-fields"><color-picker name="chat.totalColor" value="{{chat.style.totalColor}}" data-save></color-picker></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Chat.Critical"}}</label><div class="form-fields"><color-picker name="chat.criticalColor" value="{{chat.style.criticalColor}}" data-save></color-picker></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Chat.Fumble"}}</label><div class="form-fields"><color-picker name="chat.fumbleColor" value="{{chat.style.fumbleColor}}" data-save></color-picker></div></div>

@@ -78,6 +78,7 @@
       <div class="form-group"><label>{{localize "SHOWRUNNER.Card.Slices"}}</label><div class="form-fields"><input type="number" name="slices" value="{{selected.slices}}" min="1" max="20" data-save></div></div>
       <p class="hint">{{localize "SHOWRUNNER.Card.SlicesHint"}}</p>
       {{/if}}
+      {{#if canLabel}}<div class="form-group"><label>{{localize "SHOWRUNNER.Card.Label"}}</label><div class="form-fields"><input type="text" name="text" value="{{selected.text}}" data-save></div></div>{{/if}}
       {{#if isText}}<input type="text" name="text" value="{{selected.text}}" data-save>{{/if}}
     </fieldset>
     <fieldset class="sr-look"><legend>{{localize "SHOWRUNNER.Block.Look"}}</legend>{{> "modules/showrunner/templates/look.hbs" look}}</fieldset>

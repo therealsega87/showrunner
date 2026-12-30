@@ -4,7 +4,7 @@ import { adopt, fontsOf, merge, picturesOf, readShared, share, ShareError } from
 import { changePage, readImages, readLayout, writeImages } from '../store.js';
 import { t } from '../systems/adapter.js';
 
-const people = (list: any[]): { id: string; name: string }[] => list.map((a) => ({ id: a.id, name: a.name }));
+const people = (list: any[]): { id: string; name: string; token: string }[] => list.map((a) => ({ id: a.id, name: a.name, token: a.prototypeToken?.name ?? '' }));
 const fileName = (name: string): string => name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'overlay';
 
 function download(name: string, only?: string): void {

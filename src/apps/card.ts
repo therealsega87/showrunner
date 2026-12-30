@@ -226,13 +226,13 @@ function define(): any {
       const label = (i: Item): string => (i.field === FIXED_TEXT ? i.text || t('Card.Text') : i.field === FIXED_BOX ? t('Card.Box') : i.field === FIXED_IMAGE ? i.image.split('/').pop() || t('Card.Image') : fields.find((f) => f.id === i.field)?.label ?? i.field.slice(PATH_PREFIX.length));
       const name = game.actors.get(this.actorId)?.name ?? '';
       const own = block.exceptions[this.actorId];
-      const kind = selected && (IMAGES.includes(selected.field) ? { image: true, box: true } : [FIXED_BOX, FIXED_IMAGE].includes(selected.field) ? { box: true, image: selected.field === FIXED_IMAGE && selected.slices === 1 } : BARS.includes(selected.field) ? { bar: true, text: selected.style.numbers, box: true } : { text: true, box: true });
+      const kind = selected && (IMAGES.includes(selected.field) ? { image: true, box: true } : [FIXED_BOX, FIXED_IMAGE].includes(selected.field) ? { box: true, image: selected.field === FIXED_IMAGE && selected.slices === 1 } : BARS.includes(selected.field) ? { bar: true, text: selected.style.numbers, box: true } : { text: true, box: true }) || null;
       return {
         block, name, only: this.only, own: !!own, grid: this.grid, search: this.search,
         actors: actors.map((a: any) => ({ value: a.id, label: a.name + (block.exceptions[a.id] ? ' *' : '') })), actorId: this.actorId,
         // Top first, as in every program with layers.
         items: block.items.map((i) => ({ id: i.id, label: label(i), turn: i.when === 'turn', other: i.when === 'other', down: i.when === 'down', active: i.id === this.itemId, hidden: this.only && !!own?.[i.id]?.hidden })).reverse(),
-        selected, isText: selected?.field === FIXED_TEXT, isImage: selected?.field === FIXED_IMAGE,
+        selected, isText: selected?.field === FIXED_TEXT, isImage: selected?.field === FIXED_IMAGE, canLabel: !!selected && !!kind?.text && !kind.bar && !['name', 'tokenName', FIXED_TEXT].includes(selected.field),
         whens: CHOICES.when.map((value) => ({ value, label: t(`Card.When.${value}`) })), state: this.state,
         states: ['normal', 'turn', 'down'].map((value) => ({ value, label: t(`Card.State.${value}`) })),
         strip: block.items.some((i) => i.slices > 1), slot: slotOf(block, this.actorId) + 1, look: selected && look(selected.style, kind!),

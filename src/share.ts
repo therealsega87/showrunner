@@ -43,7 +43,11 @@ export function readShared(text: string): Shared {
   return { type: TYPE, format: FORMAT, actors, blocks, places, images: isObject(raw.images) ? cleanImages(raw.images) : null };
 }
 
-interface Person { id: string; name: string }
+interface Person { id: string; name: string; token?: string }
+/** By the name of the sheet, or by the one of its token, which is often shorter. */
+const byName = (list: Person[], name: string): Person | undefined => (letters(name)
+  ? list.find((a) => letters(a.name) === letters(name)) ?? list.find((a) => letters(a.token ?? '') === letters(name)) : undefined);
+
 /**
  * Gives the overlays to the characters of this world: the same one, or one with the same name. A character that is not
  * here leaves its place to the next of the party that has none. Its own layout is dropped, because it was made for its picture.
@@ -52,7 +56,7 @@ export function adopt(shared: Shared, world: Person[], party: Person[]): { block
   const same = new Map<string, string>();
   const missing = new Set<string>();
   for (const [id, name] of Object.entries(shared.actors)) {
-    const found = world.find((a) => a.id === id && (!name || a.name === name)) ?? party.find((a) => letters(a.name) === letters(name) && letters(name)) ?? world.find((a) => letters(a.name) === letters(name) && letters(name));
+    const found = world.find((a) => a.id === id && (!name || a.name === name)) ?? byName(party, name) ?? byName(world, name);
     if (found) same.set(id, found.id);
   }
   const places: Record<string, Rect> = {};
@@ -86,7 +90,10 @@ export function adopt(shared: Shared, world: Person[], party: Person[]): { block
 /** Replacing keeps ids and places, so a copy put back in its own world still matches the crops in OBS. */
 export function merge(data: PageData, incoming: { blocks: Block[]; places: Record<string, Rect> }, replace: boolean, newId: () => string): PageData {
   if (replace) return { ...data, blocks: incoming.blocks, places: incoming.places, refresh: data.refresh + 1 };
-  return { ...data, blocks: [...data.blocks, ...incoming.blocks.map((b) => ({ ...b, id: newId() }))], refresh: data.refresh + 1 };
+  // The places of the file are only a wish here: what is already on the page keeps its own.
+  const ids = new Map(incoming.blocks.map((b) => [b.id, newId()]));
+  const places = Object.fromEntries(Object.entries(incoming.places).map(([key, place]) => [key.replace(/^[^:]+/, (id) => ids.get(id) ?? id), place]));
+  return { ...data, blocks: [...data.blocks, ...incoming.blocks.map((b) => ({ ...b, id: ids.get(b.id)! }))], places: { ...places, ...data.places }, refresh: data.refresh + 1 };
 }
 
 export const fontsOf = (blocks: Block[]): string[] => [...new Set(blocks.flatMap((b) => [

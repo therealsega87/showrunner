@@ -1,5 +1,6 @@
 import { customAvatar } from './avatar.js';
 import { sampleMessages } from './chat-sample.js';
+import { tidyFormula } from './formula.js';
 import { FIXED_BOX, FIXED_IMAGE, FIXED_TEXT, itemsFor, slotOf, type BlockStyle, type ChatStyle, type Piece } from './model.js';
 import { PATH_PREFIX, rehearsal, type Value } from './systems/adapter.js';
 import { adapter } from './systems/index.js';
@@ -25,10 +26,10 @@ function dress(element: HTMLElement, style: BlockStyle): void {
   element.classList.toggle('sr-boxed', !!fill || style.border > 0);
   Object.assign(element.style, { fontFamily: font(style.font), fontSize: `${style.size}px`, color: style.color });
   const values = {
-    fill: fill ? faded(fill, style.opacity) : 'transparent', border: `${style.border}px solid ${style.borderColor}`, radius: `${style.radius}px`, 'bar-radius': `${style.radius || { vertical: 6, segments: 3, solid: 99, gradient: 99, ring: 99 }[style.bar]}px`, fit: style.fit,
+    fill: fill ? faded(fill, style.opacity) : 'transparent', border: `${style.border}px solid ${style.borderColor}`, radius: `${style.radius}px`, 'bar-radius': `${style.radius || { vertical: 6, segments: 3, solid: 99, gradient: 99, ring: 99 }[style.bar]}px`, fit: style.fit, focus: style.focus, weight: style.weight, label: `${style.labelSize / 100}em`,
     high: style.barHigh, middle: style.barMiddle, low: style.barLow, back: faded(style.barBack, 60), 'temp-color': style.tempColor,
     'bar-size': style.barSize ? `${style.barSize}px` : 'initial', segments: style.segments,
-    'turn-fill': style.turnFill, 'turn-color': style.turnColor, 'turn-gap': `${style.turnGap}px`,
+    'turn-fill': style.turnFill, 'turn-color': style.turnColor, 'turn-gap': `${style.turnGap}px`, 'turn-edge': `${style.turnEdge}px`, 'turn-edge-color': style.turnEdgeColor,
   };
   for (const [name, value] of Object.entries(values)) element.style.setProperty(`--sr-${name}`, String(value));
 }
@@ -103,7 +104,7 @@ function renderCell(actor: any, id: string, style: BlockStyle, refresh: number, 
     if (style.bar === 'vertical' || style.bar === 'ring') cell.classList.add('sr-tall');
     cell.append(renderBar(value, style));
   } else {
-    if (style.labels !== 'none' && id !== 'name') cell.append(make('span', 'sr-label', short(id)));
+    if (style.labels !== 'none' && id !== 'name' && id !== 'tokenName') cell.append(make('span', 'sr-label', short(id)));
     cell.append(make('span', 'sr-value', value.text ?? ''));
   }
   return cell;
@@ -146,7 +147,7 @@ function renderCard(element: HTMLElement, piece: Piece, refresh: number, view: V
     Object.assign(box.style, { left: `${item.x}px`, top: `${item.y}px`, width: `${item.width}px`, height: `${item.height}px` });
     dress(box, item.style);
     const fixed = [FIXED_TEXT, FIXED_BOX, FIXED_IMAGE].includes(item.field);
-    const cell = fixed ? make('div', 'sr-cell') : renderCell(actor, item.field, item.style, refresh, short);
+    const cell = fixed ? make('div', 'sr-cell') : renderCell(actor, item.field, item.style, refresh, (id) => item.text || short(id));
     if (cell && fixed) cell.dataset.field = item.field;
     if (cell && item.field === FIXED_TEXT) cell.append(make('span', 'sr-value', item.text));
     if (cell && item.field === FIXED_IMAGE && item.image) {
@@ -205,7 +206,9 @@ function renderTurns(element: HTMLElement): void {
 
 function dressChat(element: HTMLElement, chat: ChatStyle): void {
   element.classList.add('sr-chat-custom');
-  for (const part of ['portrait', 'time', 'die', 'tags', 'buttons'] as const) element.classList.toggle(`sr-no-${part}`, !chat[part]);
+  element.classList.add(`sr-sides-${chat.cardSides}`, `sr-total-${chat.totalAlign}`);
+  for (const part of ['formula', 'portrait', 'time', 'die', 'tags', 'buttons'] as const) element.classList.toggle(`sr-no-${part}`, !chat[part]);
+  element.classList.toggle('sr-no-rollbox', !chat.rollOpacity && !chat.rollBorder);
   const px = (n: number): string => `${n}px`;
   const values = {
     gap: px(chat.gap), card: faded(chat.cardColor, chat.cardOpacity), 'card-border': `${chat.cardBorder}px solid ${chat.cardBorderColor}`, 'card-radius': px(chat.cardRadius), 'card-padding': px(chat.cardPadding),
@@ -218,6 +221,14 @@ function dressChat(element: HTMLElement, chat: ChatStyle): void {
     die: chat.dieColor, 'die-text': chat.dieText, critical: chat.criticalColor, fumble: chat.fumbleColor,
   };
   for (const [name, value] of Object.entries(values)) element.style.setProperty(`--sr-c-${name}`, value);
+}
+
+/** The short cards of D&D 5e leave the formula out. Others already have it. */
+function addFormula(card: HTMLElement, message: any): void {
+  const text = (message.rolls ?? []).map(tidyFormula).filter(Boolean).join(', ');
+  if (!text || card.querySelector('.dice-formula')) return;
+  const roll = card.querySelector('.message-content .icon-row:has(.dice-roll)');
+  roll?.before(make('div', 'sr-formula', text));
 }
 
 function addPortrait(card: HTMLElement, message: any, refresh: number): void {
@@ -242,6 +253,7 @@ async function renderChat(element: HTMLElement, piece: Piece, refresh: number, s
       card.classList.add('themed', theme);
       // Foundry and other modules write the player's color on the message itself, over any style.
       if (chat.custom) card.style.removeProperty('border-color');
+      if (chat.custom && chat.formula) addFormula(card, message);
       if (chat.custom && chat.portrait) addPortrait(card, message, refresh);
       element.append(card);
     } catch (error) {

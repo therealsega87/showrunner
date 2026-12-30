@@ -7,6 +7,9 @@
 - **Characters at 0 hit points turn gray.** How gray and how dark is up to you.
 - **Show As** in the Card Editor shows a card in its normal state, on its turn or down, without a fight. Try the Bars is now **Try Live Effects**, and includes turns and falls.
 - **Import and export** all your overlays, or one of them, in a JSON file. Characters are matched by name, and a copy of your overlays is saved before they are replaced.
+- **Token Name** as a stat, for cards that need the short name, and your own label for any stat.
+- The chat can show the formula of a roll, align the result, and have borders only on some sides.
+- Text weight, label size, picture position, and a bar above and below the turn order.
 - Colors and spacing for the acting row of the turn order.
 - Fixed: a fight created or activated while OBS was open could leave the overlays behind until the next change.
 

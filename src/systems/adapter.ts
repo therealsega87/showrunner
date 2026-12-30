@@ -56,6 +56,7 @@ export const defeated = (actor: any): boolean => !!actor.statuses?.has(CONFIG.sp
 /** Fields every system has, plus any data path typed by the GM. */
 export const commonFields = (): Field[] => [
   field('name', 'Identity', 'Name'),
+  field('tokenName', 'Identity', 'TokenName'),
   field('avatar', 'Identity', 'Avatar'),
   field('portrait', 'Identity', 'Portrait'),
   field('token', 'Identity', 'Token'),
@@ -70,6 +71,7 @@ export function readCommon(actor: any, id: string): Value | null {
   }
   switch (id) {
     case 'name': return word(actor.name);
+    case 'tokenName': return word(actor.prototypeToken?.name) ?? word(actor.name);
     // The custom image, when there is one, is added while drawing.
     case 'avatar':
     case 'portrait': return image(actor.img);

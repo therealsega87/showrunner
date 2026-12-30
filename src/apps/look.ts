@@ -19,7 +19,7 @@ export const look = (style: BlockStyle, show: Shown): object => ({
 
 export const chatLook = (style: ChatStyle): object => ({
   style, looks: Object.keys(CHAT_LOOKS).map((value) => ({ value, label: t(`Chat.Looks.${value}`) })),
-  choices: { font: fontChoices([style.nameFont, style.titleFont, style.textFont, style.totalFont]) },
+  choices: { cardSides: choices('cardSides'), totalAlign: choices('totalAlign'), font: fontChoices([style.nameFont, style.titleFont, style.textFont, style.totalFont]) },
 });
 
 /** The stats to choose from, by group. */

@@ -8,9 +8,12 @@
 <div class="form-group"><label>{{localize "SHOWRUNNER.Block.FontSize"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.size" value="{{style.size}}" min="8" max="400" data-save></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Color"}}</label><div class="form-fields"><color-picker name="{{prefix}}.color" value="{{style.color}}" data-save></color-picker></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Look.Shadow"}}</label><div class="form-fields"><select name="{{prefix}}.shadow" data-save>{{selectOptions choices.shadow selected=style.shadow valueAttr="value" labelAttr="label"}}</select></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Weight"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.weight" value="{{style.weight}}" min="100" max="900" data-save></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.LabelSize"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.labelSize" value="{{style.labelSize}}" min="20" max="200" data-save></div></div>
 {{/if}}
 {{#if show.image}}
 <div class="form-group"><label>{{localize "SHOWRUNNER.Look.Fit"}}</label><div class="form-fields"><select name="{{prefix}}.fit" data-save>{{selectOptions choices.fit selected=style.fit valueAttr="value" labelAttr="label"}}</select></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Focus"}}</label><div class="form-fields"><select name="{{prefix}}.focus" data-save>{{selectOptions choices.focus selected=style.focus valueAttr="value" labelAttr="label"}}</select></div></div>
 {{/if}}
 {{#if show.box}}
 <details data-keep="box"><summary>{{localize "SHOWRUNNER.Look.Box"}}</summary>
@@ -41,4 +44,6 @@
 <div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnFill"}}</label><div class="form-fields"><color-picker name="{{prefix}}.turnFill" value="{{style.turnFill}}" data-save></color-picker></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnColor"}}</label><div class="form-fields"><color-picker name="{{prefix}}.turnColor" value="{{style.turnColor}}" data-save></color-picker></div></div>
 <div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnGap"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.turnGap" value="{{style.turnGap}}" min="0" max="100" data-save></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnEdge"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.turnEdge" value="{{style.turnEdge}}" min="0" max="100" data-save></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnEdgeColor"}}</label><div class="form-fields"><color-picker name="{{prefix}}.turnEdgeColor" value="{{style.turnEdgeColor}}" data-save></color-picker></div></div>
 {{/if}}

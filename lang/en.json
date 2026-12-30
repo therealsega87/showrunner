@@ -152,7 +152,8 @@
       "Bar1": "Token Bar 1",
       "Bar2": "Token Bar 2",
       "Bar1Value": "Token Bar 1 Value",
-      "Bar2Value": "Token Bar 2 Value"
+      "Bar2Value": "Token Bar 2 Value",
+      "TokenName": "Token Name"
     },
     "Short": {
       "HP": "HP",
@@ -318,7 +319,12 @@
       "Trail": "Show lost HP for a moment",
       "TurnFill": "Acting Row",
       "TurnColor": "Acting Row Text",
-      "TurnGap": "Space Between (px)"
+      "TurnGap": "Space Between (px)",
+      "Weight": "Weight (400 normal, 700 bold)",
+      "LabelSize": "Label Size (%)",
+      "Focus": "Picture Position",
+      "TurnEdge": "Bar Above and Below (px)",
+      "TurnEdgeColor": "Bar Color"
     },
     "Chat": {
       "Title": "Message Style",
@@ -349,7 +355,9 @@
         "parchment": "Parchment",
         "midnight": "Midnight",
         "glass": "Glass"
-      }
+      },
+      "Sides": "Border Sides",
+      "Formula": "Show the roll formula"
     },
     "Card": {
       "Title": "Card Editor",
@@ -409,7 +417,8 @@
       "Slices": "Cards in the Picture",
       "SlicesHint": "1: the whole picture on every card. More: the picture is a strip, and each character shows its own part.",
       "DownGray": "Down: Gray (%)",
-      "DownDark": "Darker (%)"
+      "DownDark": "Darker (%)",
+      "Label": "Another Label"
     },
     "Share": {
       "Title": "Import and Export",
@@ -428,6 +437,22 @@
         "newer": "This file was made with a newer version of Showrunner.",
         "empty": "There are no overlays in this file."
       }
+    },
+    "Focus": {
+      "top": "Top",
+      "center": "Center",
+      "bottom": "Bottom"
+    },
+    "CardSides": {
+      "all": "All sides",
+      "horizontal": "Above and below",
+      "left": "Left",
+      "bottom": "Below"
+    },
+    "TotalAlign": {
+      "left": "Left",
+      "center": "Center",
+      "right": "Right"
     }
   }
 }

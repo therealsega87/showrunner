@@ -12,8 +12,8 @@ body.sr-page > :not(#sr-host) { display: none !important; }
 .sr-labels-above .sr-cell { flex-direction: column; justify-content: center; align-items: flex-start; gap: 0; }
 .sr-labels-above.sr-align-center .sr-cell { align-items: center; }
 .sr-labels-above.sr-align-right .sr-cell { align-items: flex-end; }
-.sr-label { font-size: 0.6em; opacity: 0.8; }
-.sr-value { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.sr-label { font-size: var(--sr-label); opacity: 0.8; }
+.sr-value { font-weight: var(--sr-weight); overflow: hidden; text-overflow: ellipsis; }
 .sr-shadow-soft { text-shadow: 0 0.06em 0.18em #000, 0 0 0.35em #000c; }
 .sr-shadow-outline { text-shadow: -0.05em -0.05em 0 #000, 0.05em -0.05em 0 #000, -0.05em 0.05em 0 #000, 0.05em 0.05em 0 #000, 0 0 0.2em #000; }
 
@@ -24,7 +24,7 @@ body.sr-page > :not(#sr-host) { display: none !important; }
 .sr-boxed:is(.sr-box-light, .sr-box-dark) .sr-image { background: none; }
 .sr-cell, .sr-boxed .sr-text { border-radius: var(--sr-radius); }
 .sr-image { overflow: hidden; }
-.sr-image img { width: 100%; height: 100%; object-fit: var(--sr-fit, cover); object-position: top; border: 0; }
+.sr-image img { width: 100%; height: 100%; object-fit: var(--sr-fit, cover); object-position: var(--sr-focus, top); border: 0; }
 
 /* Cards: every element has its own place. */
 .sr-item { position: absolute; box-sizing: border-box; }
@@ -70,12 +70,14 @@ body.sr-page > :not(#sr-host) { display: none !important; }
 .sr-numbers { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 0.3em; font-weight: 700; line-height: 1; white-space: nowrap; }
 .sr-numbers-temp { color: var(--sr-temp-color); }
 
-.sr-text { white-space: nowrap; }
+.sr-text { white-space: nowrap; font-weight: var(--sr-weight); }
 .sr-boxed .sr-text { display: flex; align-items: center; height: 100%; }
 .sr-align-center .sr-text { text-align: center; justify-content: center; }
 .sr-align-right .sr-text { text-align: right; justify-content: flex-end; }
 .sr-turns { display: flex; flex-direction: column; gap: var(--sr-turn-gap); }
-.sr-turn { padding: 0.15em 0.4em; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: var(--sr-radius); }
+.sr-turns:has(.sr-turn)::before, .sr-turns:has(.sr-turn)::after { content: ''; flex: 0 0 var(--sr-turn-edge); margin-bottom: calc(-1 * var(--sr-turn-gap)); background: var(--sr-turn-edge-color); }
+.sr-turns:has(.sr-turn)::after { margin: calc(-1 * var(--sr-turn-gap)) 0 0; }
+.sr-turn { flex: 0 0 auto; font-weight: var(--sr-weight); padding: 0.15em 0.4em; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: var(--sr-radius); }
 .sr-turn.sr-current { opacity: 1; font-weight: 700; background: var(--sr-turn-fill); color: var(--sr-turn-color); border-radius: max(var(--sr-radius), 4px); }
 .sr-boxed .sr-turn { opacity: 1; }
 .sr-boxed .sr-turn.sr-current { border-radius: var(--sr-radius); }
@@ -99,6 +101,17 @@ body.sr-page > :not(#sr-host) { display: none !important; }
     border: var(--sr-c-card-border) !important; border-left: var(--sr-c-accent) !important; border-radius: var(--sr-c-card-radius) !important;
     color: var(--sr-c-text-color) !important; font-family: var(--sr-c-text-font) !important; font-size: var(--sr-c-text-size) !important;
   }
+  .sr-chat-custom.sr-sides-horizontal > .chat-message.message { border-left: 0 !important; border-right: 0 !important; }
+  .sr-chat-custom.sr-sides-left > .chat-message.message { border-top: 0 !important; border-right: 0 !important; border-bottom: 0 !important; }
+  .sr-chat-custom.sr-sides-bottom > .chat-message.message { border-top: 0 !important; border-left: 0 !important; border-right: 0 !important; }
+  .sr-chat-custom .sr-formula { color: var(--sr-c-text-color) !important; font-family: var(--sr-c-text-font) !important; font-size: var(--sr-c-text-size) !important; line-height: 1.3 !important; }
+  .sr-chat-custom.sr-no-formula .dice-formula { display: none !important; }
+  .sr-chat-custom.sr-total-left :is(button.dice-roll, .dice-roll .result, .dice-total) { justify-content: flex-start !important; text-align: left !important; }
+  .sr-chat-custom.sr-total-right :is(button.dice-roll, .dice-roll .result, .dice-total) { justify-content: flex-end !important; text-align: right !important; }
+  .sr-chat-custom.sr-total-left button.dice-roll .icons { display: none !important; }
+  .sr-chat-custom:is(.sr-total-left, .sr-total-right) .dice-roll .total::before, .sr-chat-custom:is(.sr-total-left, .sr-total-right) .dice-roll .total::after { display: none !important; }
+  .sr-chat-custom.sr-total-left .message-content .dice-roll .result .total { padding-left: 0 !important; }
+  .sr-chat.sr-chat-custom.sr-no-rollbox :is(button.dice-roll, .dice-result .dice-total, .dice-result .dice-formula) { padding-inline: 0 !important; }
   .sr-chat-custom .message-header { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; color: inherit !important; }
   .sr-chat-custom .message-content { color: inherit !important; font: inherit !important; }
   .sr-chat-custom .message-content :is(p, span, strong, em, li, div, h3, h4, label, section, .chat-card) { color: inherit !important; font-family: inherit !important; text-shadow: none !important; }

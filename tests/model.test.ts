@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addBlock, arrange, cleanBlock, cleanFolder, cleanImages, cleanPage, createBlock, createStyle, cropList, cropOf, emptyPage, freePlaces, itemsFor, matchAvatars, overlaps, PAGE, slotOf, snap, unsent, unusedPlaces, type Block, type PageData } from '../src/model.js';
+import { tidyFormula } from '../src/formula.js';
 import { adopt, fontsOf, merge, readShared, share } from '../src/share.js';
 import { isPublic } from '../src/secrets.js';
 
@@ -241,4 +242,16 @@ describe('sharing overlays', () => {
   it('gives each character its part of the strip', () => {
     expect(['a', 'b'].map((id) => slotOf(card(), id))).toEqual([0, 4]);
   });
+});
+
+it('writes formulas people can read', () => {
+  const plus = { operator: '+' }, minus = { operator: '-' };
+  const die = (number: number, faces: number, ...modifiers: string[]) => ({ number, faces, modifiers });
+  const f = (...terms: any[]): string => tidyFormula({ formula: 'raw', terms });
+  expect(f(die(1, 20, 'r1=1'), plus, { number: 5 }, plus, { number: 6 }, plus, { number: 0 })).toBe('1d20 + 11');
+  expect(f(die(2, 20, 'kh'), minus, { number: 1 })).toBe('2d20kh - 1');
+  expect(f(die(2, 6), plus, die(1, 4))).toBe('2d6 + 1d4');
+  expect(f(die(1, 6), { operator: '*' }, { number: 2 })).toBe('raw');
+  expect(f({ rolls: [] })).toBe('raw');
+  expect(tidyFormula({ formula: '1d6' })).toBe('1d6');
 });
