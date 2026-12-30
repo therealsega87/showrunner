@@ -1,0 +1,5 @@
+<input type="search" name="search" value="{{search}}" placeholder="{{localize "SHOWRUNNER.Block.Search"}}">
+{{#each groups}}
+<details data-name="{{name}}" data-keep="group-{{name}}"><summary>{{name}}</summary><div>{{#each fields}}<button type="button" data-action="addField" data-field="{{id}}">{{label}}</button>{{/each}}</div></details>
+{{/each}}
+<div class="sr-path"><input type="text" name="customPath" placeholder="system.attributes.hp.value" aria-label="{{localize "SHOWRUNNER.Block.Path"}}"><button type="button" data-action="addPath">{{localize "SHOWRUNNER.Block.AddPath"}}</button></div>

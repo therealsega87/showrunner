@@ -1,0 +1,38 @@
+<div class="sr-group"><h4>{{localize "SHOWRUNNER.Look.StartFrom"}}</h4>
+<div class="sr-samples">{{#each barLooks}}<button type="button" data-action="barLook" data-look="{{value}}">{{{sample}}}<span>{{label}}</span></button>{{/each}}</div></div>
+<div class="sr-group">
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Shape"}}</label><div class="form-fields">{{> "modules/showrunner/templates/seg.hbs" name="style.shape" options=choices.shape value=style.shape save=true}}</div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Finish"}}</label><div class="form-fields">{{> "modules/showrunner/templates/seg.hbs" name="style.finish" options=choices.finish value=style.finish save=true}}</div></div>
+{{#if (eq style.shape "bar")}}<div class="form-group"><label>{{localize "SHOWRUNNER.Look.FillFrom"}}</label><div class="form-fields">{{> "modules/showrunner/templates/seg.hbs" name="style.fillFrom" options=choices.fillFrom value=style.fillFrom save=true}}</div></div>{{/if}}
+<label class="checkbox"><input type="checkbox" name="style.notches" {{checked style.notches}} data-save> <span>{{localize "SHOWRUNNER.Look.Notches"}}</span></label>
+{{#if style.notches}}
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Segments"}}</label><div class="form-fields"><input type="number" name="style.segments" value="{{style.segments}}" min="2" max="50" data-save></div></div>
+<label class="checkbox"><input type="checkbox" name="style.wholeNotches" {{checked style.wholeNotches}} data-save> <span>{{localize "SHOWRUNNER.Look.WholeNotches"}}</span></label>
+{{/if}}
+</div>
+<div class="sr-group"><h4>{{localize "SHOWRUNNER.Look.Colors"}}</h4>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.BarHigh"}}</label><div class="form-fields"><color-picker name="style.barHigh" value="{{style.barHigh}}" data-save></color-picker></div></div>
+<div class="form-group" data-tooltip="{{localize "SHOWRUNNER.Look.NeverHint"}}"><label>{{localize "SHOWRUNNER.Look.BarMiddle"}}</label><div class="form-fields"><input type="number" class="sr-short" name="style.middleAt" value="{{style.middleAt}}" min="0" max="100" data-save aria-label="{{localize "SHOWRUNNER.Look.BarMiddle"}}"><color-picker name="style.barMiddle" value="{{style.barMiddle}}" data-save></color-picker></div></div>
+<div class="form-group" data-tooltip="{{localize "SHOWRUNNER.Look.NeverHint"}}"><label>{{localize "SHOWRUNNER.Look.BarLow"}}</label><div class="form-fields"><input type="number" class="sr-short" name="style.lowAt" value="{{style.lowAt}}" min="0" max="100" data-save aria-label="{{localize "SHOWRUNNER.Look.BarLow"}}"><color-picker name="style.barLow" value="{{style.barLow}}" data-save></color-picker></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.BarBack"}}</label><div class="form-fields"><input type="number" class="sr-short" name="style.barBackOpacity" value="{{style.barBackOpacity}}" min="0" max="100" data-save data-tooltip aria-label="{{localize "SHOWRUNNER.Look.Opacity"}}"><color-picker name="style.barBack" value="{{style.barBack}}" data-save></color-picker></div></div>
+</div>
+<div class="sr-group"><h4>{{localize "SHOWRUNNER.Look.Numbers"}}</h4>
+{{> "modules/showrunner/templates/seg.hbs" name="style.barText" options=choices.barText value=style.barText save=true}}
+{{#if barAligns}}<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Position"}}</label><div class="form-fields">{{> "modules/showrunner/templates/seg.hbs" name="style.barTextAlign" options=choices.barTextAlign value=style.barTextAlign save=true}}</div></div>{{/if}}
+</div>
+<div class="sr-group"><h4>{{localize "SHOWRUNNER.Look.Temp"}}</h4>
+{{> "modules/showrunner/templates/seg.hbs" name="style.temp" options=choices.temp value=style.temp save=true}}
+{{#unless (eq style.temp "none")}}<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Color"}}</label><div class="form-fields"><color-picker name="style.tempColor" value="{{style.tempColor}}" data-save></color-picker></div></div>{{/unless}}
+</div>
+<div class="sr-group"><h4>{{localize "SHOWRUNNER.Look.Changes"}}</h4>
+<label class="checkbox"><input type="checkbox" name="style.trail" {{checked style.trail}} data-save> <span>{{localize "SHOWRUNNER.Look.Trail"}}</span></label>
+{{#if style.trail}}<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TrailColor"}}</label><div class="form-fields"><color-picker name="style.trailColor" value="{{style.trailColor}}" data-save></color-picker></div></div>{{/if}}
+<label class="checkbox"><input type="checkbox" name="style.heal" {{checked style.heal}} data-save> <span>{{localize "SHOWRUNNER.Look.Heal"}}</span></label>
+{{#if style.heal}}<div class="form-group"><label>{{localize "SHOWRUNNER.Look.HealColor"}}</label><div class="form-fields"><color-picker name="style.healColor" value="{{style.healColor}}" data-save></color-picker></div></div>{{/if}}
+<label class="checkbox"><input type="checkbox" name="style.pulse" {{checked style.pulse}} data-save> <span>{{localize "SHOWRUNNER.Look.Pulse"}}</span></label>
+</div>
+<details data-keep="bar-size"><summary>{{localize "SHOWRUNNER.Look.BarSizes"}}</summary>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.BarSize"}}</label><div class="form-fields"><input type="number" name="style.barSize" value="{{style.barSize}}" min="0" max="400" data-save></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.BarInset"}}</label><div class="form-fields"><input type="number" name="style.barInset" value="{{style.barInset}}" min="0" max="40" data-save></div></div>
+<p class="hint">{{localize "SHOWRUNNER.Look.BarSizesHint"}}</p>
+</details>

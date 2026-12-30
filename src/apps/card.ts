@@ -1,10 +1,10 @@
-import { cleanRect, CHOICES, createStyle, FIXED_BOX, FIXED_IMAGE, FIXED_TEXT, itemsFor, slotOf, snap, type Block, type BlockStyle, type Item, type PageData, type Rect } from '../model.js';
+import { BAR_LOOKS, cleanRect, CHOICES, createStyle, FIXED_BOX, FIXED_IMAGE, FIXED_TEXT, itemsFor, slotOf, snap, type Block, type BlockStyle, type Item, type PageData, type Rect } from '../model.js';
 import { renderPiece, type View } from '../render.js';
 import { followRehearsal } from '../rehearsal.js';
 import { changePage, MODULE_ID, onStoreChange, readLayout, startRehearsal } from '../store.js';
 import { PATH_PREFIX, rehearsal, t } from '../systems/adapter.js';
 import { adapter } from '../systems/index.js';
-import { catalogue, filterCatalogue, look, PARTIALS, readForm } from './look.js';
+import { catalogue, filterCatalogue, keepOpen, look, PARTIALS, readForm } from './look.js';
 import { openWindow } from './single.js';
 
 const ID = 'showrunner-card';
@@ -12,6 +12,8 @@ const EDGES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 const IMAGES = ['avatar', 'portrait', 'token'];
 const BARS = ['hpBar', 'bar1', 'bar2'];
 let CardApp: any = null;
+
+const icon = (field: string): string => ({ [FIXED_TEXT]: 'fa-font', [FIXED_BOX]: 'fa-square', [FIXED_IMAGE]: 'fa-image', name: 'fa-signature', tokenName: 'fa-signature', ac: 'fa-shield-halved' } as Record<string, string>)[field] ?? (IMAGES.includes(field) ? 'fa-image-portrait' : BARS.includes(field) ? 'fa-heart' : 'fa-hashtag');
 
 const newId = (): string => foundry.utils.randomID();
 const item = (field: string, x: number, y: number, width: number, height: number, style: Partial<BlockStyle> = {}, text = ''): Item =>
@@ -28,7 +30,7 @@ export function characterCard(): Pick<Block, 'width' | 'height' | 'items'> {
     items: [
       item('avatar', 0, 0, 240, 240),
       item('name', 10, 8, 220, 30, { size: 24 }),
-      ...(bar ? [item(bar, 10, 206, 220, 24, { size: 16, numbers: true })] : []),
+      ...(bar ? [item(bar, 10, 204, 220, 26, { ...BAR_LOOKS.clean, size: 16, barText: 'full' })] : []),
       { ...turnFrame(240, 240) },
     ],
   };
@@ -65,13 +67,16 @@ function define(): any {
         },
         remove(this: any) { return this.removeItem(); },
         duplicate(this: any) { return this.duplicate(); },
-        forward(this: any) { return this.reorder(1); },
-        backward(this: any) { return this.reorder(-1); },
+        addOpen(this: any) { this.adding = true; return this.render(); },
+        addDone(this: any) { this.adding = false; return this.render(); },
+        barLook(this: any, _e: Event, el: HTMLElement) {
+          return this.edit((b: Block) => { const target = b.items.find((i) => i.id === this.itemId); if (target) Object.assign(target.style, BAR_LOOKS[el.dataset.look!]); });
+        },
         align(this: any, _e: Event, el: HTMLElement) { return this.align(el.dataset.to!); },
         toggle(this: any, _e: Event, el: HTMLElement) { return this.toggle(el.dataset.id!); },
         reset(this: any) { return this.edit((b: Block) => { delete b.exceptions[this.actorId]; }); },
         addFrame(this: any) {
-          return this.edit((b: Block) => { const frame = turnFrame(b.width, b.height); b.items.push(frame); this.itemId = frame.id; this.shownState = 'turn'; });
+          return this.edit((b: Block) => { const frame = turnFrame(b.width, b.height); b.items.push(frame); this.itemId = frame.id; this.adding = false; this.shownState = 'turn'; });
         },
         undo(this: any) { return this.travel(this.past, this.future); },
         redo(this: any) { return this.travel(this.future, this.past); },
@@ -91,7 +96,10 @@ function define(): any {
     shownState: NonNullable<View['state']> = 'normal';
     zoom = 1;
     search = '';
-    opened: string[] = [];
+    /** The left column shows what can be added, instead of the elements. */
+    adding = false;
+    side: 'style' | 'position' = 'style';
+    opened = new Set<string>();
     past: Block[] = [];
     future: Block[] = [];
     dragging = false;
@@ -116,7 +124,7 @@ function define(): any {
 
     show(blockId: string): void {
       if (this.blockId === blockId) return;
-      Object.assign(this, { blockId, actorId: '', itemId: null, only: false, shownState: 'normal', past: [], future: [] });
+      Object.assign(this, { blockId, actorId: '', itemId: null, only: false, adding: false, shownState: 'normal', past: [], future: [] });
     }
 
     /** What is on the stage: the common layout, or the one of a single character. Hidden elements stay in the list. */
@@ -162,7 +170,7 @@ function define(): any {
       const size: [number, number] = IMAGES.includes(field) ? [Math.min(w, h) / 2, Math.min(w, h) / 2] : BARS.includes(field) ? [w * 0.8, 20] : field === FIXED_IMAGE ? [w, h] : field === FIXED_BOX ? [w * 0.6, h * 0.3] : [w * 0.6, 32];
       const [width, height] = size.map(Math.round);
       const added = item(field, Math.round((w - width) / 2), Math.round((h - height) / 2), width, height, field === FIXED_BOX ? { box: 'custom', opacity: 70 } : { size: BARS.includes(field) ? 14 : 24 }, field === FIXED_TEXT ? t('Card.Text') : '');
-      await this.edit((b) => { b.items.push(added); this.itemId = added.id; });
+      await this.edit((b) => { b.items.push(added); this.itemId = added.id; this.adding = false; });
     }
 
     async removeItem(): Promise<void> {
@@ -187,6 +195,16 @@ function define(): any {
         const i = b.items.findIndex((x) => x.id === this.itemId);
         const j = i + step;
         if (i >= 0 && b.items[j]) [b.items[i], b.items[j]] = [b.items[j], b.items[i]];
+      });
+    }
+
+    /** Puts an element just over, or just under, another one. The list has the top one first. */
+    drop(id: string, target: string, over: boolean): Promise<void> {
+      return this.edit((b) => {
+        const moved = b.items.find((i) => i.id === id);
+        if (!moved || id === target) return;
+        b.items = b.items.filter((i) => i !== moved);
+        b.items.splice(b.items.findIndex((i) => i.id === target) + (over ? 1 : 0), 0, moved);
       });
     }
 
@@ -226,16 +244,17 @@ function define(): any {
       const label = (i: Item): string => (i.field === FIXED_TEXT ? i.text || t('Card.Text') : i.field === FIXED_BOX ? t('Card.Box') : i.field === FIXED_IMAGE ? i.image.split('/').pop() || t('Card.Image') : fields.find((f) => f.id === i.field)?.label ?? i.field.slice(PATH_PREFIX.length));
       const name = game.actors.get(this.actorId)?.name ?? '';
       const own = block.exceptions[this.actorId];
-      const kind = selected && (IMAGES.includes(selected.field) ? { image: true, box: true } : [FIXED_BOX, FIXED_IMAGE].includes(selected.field) ? { box: true, image: selected.field === FIXED_IMAGE && selected.slices === 1 } : BARS.includes(selected.field) ? { bar: true, text: selected.style.numbers, box: true } : { text: true, box: true }) || null;
+      const kind = selected && (IMAGES.includes(selected.field) ? { image: true, box: true } : [FIXED_BOX, FIXED_IMAGE].includes(selected.field) ? { box: true, image: selected.field === FIXED_IMAGE && selected.slices === 1 } : BARS.includes(selected.field) ? { bar: true, text: true, box: true } : { text: true, labels: ![FIXED_TEXT, 'name', 'tokenName'].includes(selected.field), box: true }) || null;
       return {
         block, name, only: this.only, own: !!own, grid: this.grid, search: this.search,
         actors: actors.map((a: any) => ({ value: a.id, label: a.name + (block.exceptions[a.id] ? ' *' : '') })), actorId: this.actorId,
         // Top first, as in every program with layers.
-        items: block.items.map((i) => ({ id: i.id, label: label(i), turn: i.when === 'turn', other: i.when === 'other', down: i.when === 'down', active: i.id === this.itemId, hidden: this.only && !!own?.[i.id]?.hidden })).reverse(),
-        selected, isText: selected?.field === FIXED_TEXT, isImage: selected?.field === FIXED_IMAGE, canLabel: !!selected && !!kind?.text && !kind.bar && !['name', 'tokenName', FIXED_TEXT].includes(selected.field),
+        items: block.items.map((i) => ({ id: i.id, label: label(i), icon: icon(i.field), turn: i.when === 'turn', other: i.when === 'other', down: i.when === 'down', active: i.id === this.itemId, hidden: this.only && !!own?.[i.id]?.hidden })).reverse(),
+        selected, title: selected && label(selected), adding: this.adding, side: this.side, placing: this.side === 'position',
+        sides: ['style', 'position'].map((value) => ({ value, label: t(`Side.${value}`) })), isText: selected?.field === FIXED_TEXT, isImage: selected?.field === FIXED_IMAGE, canLabel: !!kind && 'labels' in kind && !!kind.labels && selected!.style.labels !== 'none',
         whens: CHOICES.when.map((value) => ({ value, label: t(`Card.When.${value}`) })), state: this.shownState,
         states: ['normal', 'turn', 'down'].map((value) => ({ value, label: t(`Card.State.${value}`) })),
-        strip: block.items.some((i) => i.slices > 1), slot: slotOf(block, this.actorId) + 1, look: selected && look(selected.style, kind!),
+        strip: !!selected && selected.slices > 1, slot: slotOf(block, this.actorId) + 1, look: selected && look(selected.style, kind!),
         groups: catalogue(), fixedText: FIXED_TEXT, fixedBox: FIXED_BOX, fixedImage: FIXED_IMAGE,
         canUndo: this.past.length > 0, canRedo: this.future.length > 0,
       };
@@ -261,15 +280,14 @@ function define(): any {
       const root = this.element as HTMLFormElement;
       const { block } = this;
       if (!block) return;
-      root.querySelectorAll<HTMLDetailsElement>('details[data-keep]').forEach((d) => {
-        d.open = this.opened.includes(d.dataset.keep!);
-        d.addEventListener('toggle', () => { this.opened = [...this.opened.filter((k) => k !== d.dataset.keep), ...(d.open ? [d.dataset.keep!] : [])]; });
-      });
+      keepOpen(root, this.opened);
+      this.layers(root);
       const on = (selector: string, fn: (input: HTMLInputElement) => void): void =>
         root.querySelectorAll<HTMLInputElement>(selector).forEach((input) => input.addEventListener('change', () => fn(input)));
       on('[name="actorId"]', (i) => { this.actorId = i.value; void this.render(); });
       on('[name="only"]', (i) => { this.only = i.checked; void this.render(); });
       on('[name="state"]', (i) => { this.shownState = i.value as NonNullable<View['state']>; void this.render(); });
+      on('[name="side"]', (i) => { this.side = i.value as 'style' | 'position'; void this.render(); });
       on('[name="slot"]', (i) => void this.edit((b) => { b.slots[this.actorId] = Number(i.value); }));
       on('[data-block]', (i) => void this.edit((b) => { (b as any)[i.dataset.block!] = Number(i.value); }));
       on('[name="grid"]', (i) => { this.grid = Math.min(100, Math.max(1, Math.round(Number(i.value)) || 1)); void this.render(); });
@@ -308,13 +326,38 @@ function define(): any {
     async saveItem(): Promise<void> {
       const id = this.itemId;
       const values = readForm(this.element.querySelector('.sr-right'));
-      const rect = Object.fromEntries((['x', 'y', 'width', 'height'] as const).map((key) => [key, Number(values[key])])) as unknown as Rect;
+      // Only one side of the column is shown at a time.
+      const rect = 'x' in values ? Object.fromEntries((['x', 'y', 'width', 'height'] as const).map((key) => [key, Number(values[key])])) as unknown as Rect : null;
       await this.edit((b) => {
         const target = b.items.find((i) => i.id === id);
         if (!target) return;
         for (const [name, value] of Object.entries(values)) if (name.startsWith('style.') || ['text', 'when', 'image', 'slices'].includes(name)) foundry.utils.setProperty(target, name, value);
-        this.place(b, id!, rect);
+        if (rect) this.place(b, id!, rect);
       });
+    }
+
+    /** Dragging a row of the list changes what is in front. */
+    layers(root: HTMLElement): void {
+      const mark = (row: HTMLElement | null, over = false): void => root.querySelectorAll<HTMLElement>('.sr-row').forEach((r) => { r.classList.toggle('sr-over', r === row && over); r.classList.toggle('sr-under', r === row && !over); });
+      const at = (event: DragEvent): { row: HTMLElement | null; over: boolean } => {
+        const row = (event.target as HTMLElement).closest<HTMLElement>('.sr-row');
+        const box = row?.getBoundingClientRect();
+        return { row, over: !!box && event.clientY < box.top + box.height / 2 };
+      };
+      new foundry.applications.ux.DragDrop.implementation({
+        dragSelector: '.sr-row', dropSelector: '.sr-list',
+        callbacks: {
+          dragstart: (event: DragEvent) => { event.dataTransfer!.effectAllowed = 'move'; event.dataTransfer!.setData('text/plain', (event.currentTarget as HTMLElement).dataset.id!); },
+          dragover: (event: DragEvent) => { const { row, over } = at(event); mark(row, over); },
+          dragend: () => mark(null),
+          drop: (event: DragEvent) => {
+            const { row, over } = at(event);
+            const id = event.dataTransfer!.getData('text/plain');
+            mark(null);
+            if (row && this.block?.items.some((i) => i.id === id)) void this.drop(id, row.dataset.id!, over);
+          },
+        },
+      }).bind(root);
     }
 
     async draw(): Promise<void> {
@@ -417,7 +460,7 @@ function define(): any {
     }
 
     key(event: KeyboardEvent): void {
-      if ((event.target as HTMLElement).closest('input, select, textarea, color-picker, [contenteditable]')) return;
+      if ((event.target as HTMLElement).closest('input:not([type="radio"], [type="checkbox"]), select, textarea, color-picker, [contenteditable]')) return;
       const command = event.ctrlKey || event.metaKey;
       const letter = event.key.toLowerCase();
       const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -428,6 +471,7 @@ function define(): any {
       else if (command && letter === 'd') done = this.duplicate();
       else if (this.itemId && !command && event.key === 'Delete') done = this.removeItem();
       else if (event.key === 'Delete') done = true;
+      else if (this.itemId && (event.key === 'PageUp' || event.key === 'PageDown')) done = this.reorder(event.key === 'PageUp' ? 1 : -1);
       else if (arrows[event.key] && !this.itemId) done = true;
       else if (arrows[event.key]) {
         const [x, y] = arrows[event.key];

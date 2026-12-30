@@ -2,11 +2,40 @@ import { followed } from '../camera.js';
 import { FOLLOW, FRAMING, MOVEMENT, sameToken, type Camera } from '../camera-model.js';
 import { MODULE_ID, observer, onStoreChange, readCamera, writeCamera } from '../store.js';
 import { t } from '../systems/adapter.js';
-import { party } from '../avatar.js';
+import { keepOpen, PARTIALS } from './look.js';
+import { openSetup } from './setup.js';
 import { openWindow } from './single.js';
 
 const ID = 'showrunner-camera';
 let CameraApp: any = null;
+
+/** What camera-form.hbs needs: in its own window, and in the Game View. */
+export function cameraContext(): object {
+  const camera = readCamera();
+  const options = (values: readonly string[], key: string): object[] => values.map((value) => ({ value, label: t(`Camera.${key}.${value}`) }));
+  return {
+    camera, follow: options(FOLLOW, 'Follow'), movement: options(MOVEMENT, 'Movement'), framing: options(FRAMING, 'Framing'),
+    on: camera.follow !== 'off', byToken: camera.follow === 'tokens',
+    glides: camera.movement !== 'cut', hasArea: camera.movement !== 'smooth', fits: camera.framing === 'fit', hasScene: !!canvas?.ready,
+    tokens: (canvas?.scene?.tokens.contents ?? []).map((d: any) => ({
+      id: d.id, name: d.name, img: d.texture.src, hidden: d.hidden, checked: camera.tokens.some((f) => sameToken(f, followed(d))),
+    })).sort((a: any, b: any) => a.name.localeCompare(b.name)),
+  };
+}
+
+export function bindCamera(root: HTMLElement): void {
+  root.querySelectorAll<HTMLInputElement>('[name]').forEach((input) => input.addEventListener('change', () => {
+    const { value, checked } = input;
+    // The name of a custom element is an attribute of its own.
+    const name = input.getAttribute('name')!;
+    void change((c) => {
+      if (name !== 'token') { (c as any)[name] = value; return; }
+      const token = canvas.scene?.tokens.get(value);
+      if (token) setFollowed(c, token, checked);
+    });
+  }));
+}
+export const useMyZoom = (): Promise<unknown> => change((c) => { c.zoom = Math.round(canvas.stage.scale.x * 100); });
 
 function define(): any {
   const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -16,12 +45,14 @@ function define(): any {
       window: { title: 'SHOWRUNNER.Camera.Title', icon: 'fa-solid fa-video', resizable: true },
       position: { width: 420, height: 'auto' },
       actions: {
-        settings: () => openSettings(),
-        myZoom: () => change((c) => { c.zoom = Math.round(canvas.stage.scale.x * 100); }),
+        setup: () => openSetup(),
+        myZoom: () => useMyZoom(),
       },
     };
 
-    static PARTS = { main: { template: `modules/${MODULE_ID}/templates/camera.hbs` } };
+    static PARTS = { main: { template: `modules/${MODULE_ID}/templates/camera.hbs`, templates: PARTIALS } };
+
+    opened = new Set<string>();
 
     #stop: (() => void)[] = [];
 
@@ -32,18 +63,8 @@ function define(): any {
     }
 
     async _prepareContext(): Promise<object> {
-      const camera = readCamera();
       const user = observer();
-      const options = (values: readonly string[], key: string): object[] => values.map((value) => ({ value, label: t(`Camera.${key}.${value}`) }));
-      return {
-        camera, blind: user ? party().filter((a) => !a.testUserPermission(user, 'OBSERVER')).map((a) => a.name).join(', ') : '', user: user?.name, online: user?.active,
-        follow: options(FOLLOW, 'Follow'), movement: options(MOVEMENT, 'Movement'), framing: options(FRAMING, 'Framing'),
-        on: camera.follow !== 'off', byToken: camera.follow === 'tokens',
-        glides: camera.movement !== 'cut', hasArea: camera.movement !== 'smooth', fits: camera.framing === 'fit', hasScene: !!canvas?.ready,
-        tokens: (canvas?.scene?.tokens.contents ?? []).map((d: any) => ({
-          id: d.id, name: d.name, img: d.texture.src, hidden: d.hidden, checked: camera.tokens.some((f) => sameToken(f, followed(d))),
-        })).sort((a: any, b: any) => a.name.localeCompare(b.name)),
-      };
+      return { ...cameraContext(), user: user?.name, online: user?.active };
     }
 
     async _onRender(context: object, options: object): Promise<void> {
@@ -56,14 +77,8 @@ function define(): any {
           this.#stop.push(() => Hooks.off(name, id));
         }
       }
-      this.element.querySelectorAll('[name]').forEach((input: HTMLInputElement) => input.addEventListener('change', () => {
-        const { name, value, checked } = input;
-        void change((c) => {
-          if (name !== 'token') { (c as any)[name] = value; return; }
-          const token = canvas.scene?.tokens.get(value);
-          if (token) setFollowed(c, token, checked);
-        });
-      }));
+      keepOpen(this.element, this.opened);
+      bindCamera(this.element);
     }
 
     _onClose(options: object): void {
@@ -89,12 +104,6 @@ function setFollowed(camera: Camera, token: any, on: boolean): void {
   const entry = followed(token);
   camera.tokens = camera.tokens.filter((f) => !sameToken(f, entry));
   if (on) camera.tokens.push(entry);
-}
-
-/** Foundry's settings, already on our page. */
-export async function openSettings(): Promise<void> {
-  const sheet = await game.settings.sheet.render({ force: true });
-  sheet.element?.querySelector(`[data-action="tab"][data-tab="${MODULE_ID}"]`)?.click();
 }
 
 export function openCamera(): any {
@@ -133,11 +142,4 @@ export function addTokenMenu(hud: any, element: HTMLElement): void {
     item('Stop', 'fa-stop', run((c) => { c.follow = 'off'; }), () => readCamera().follow !== 'off'),
     item('Open', 'fa-sliders', openCamera),
   ], { eventName: 'click', fixed: true, jQuery: false });
-}
-
-export function registerCameraMenu(): void {
-  CameraApp ??= define();
-  game.settings.registerMenu(MODULE_ID, 'camera', {
-    name: 'SHOWRUNNER.Camera.Title', label: 'SHOWRUNNER.Camera.Open', hint: 'SHOWRUNNER.Camera.Hint', icon: 'fa-solid fa-video', type: CameraApp, restricted: true,
-  });
 }

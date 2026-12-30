@@ -1,0 +1,19 @@
+<div class="form-group"><label>{{localize "SHOWRUNNER.Camera.FollowLabel"}}</label><div class="form-fields">{{> "modules/showrunner/templates/seg.hbs" name="follow" options=follow value=camera.follow}}</div></div>
+{{#if byToken}}
+<div class="sr-tokens">{{#each tokens}}<label class="checkbox"><input type="checkbox" name="token" value="{{id}}" {{checked checked}}> <img src="{{img}}" alt=""> <span>{{name}}</span>{{#if hidden}} <i class="fa-solid fa-eye-slash" data-tooltip="SHOWRUNNER.Camera.Hidden"></i>{{/if}}</label>{{else}}<p class="hint">{{localize "SHOWRUNNER.Camera.NoTokens"}}</p>{{/each}}</div>
+{{/if}}
+{{#if on}}
+<div class="form-group"><label>{{localize "SHOWRUNNER.Camera.MovementTitle"}}</label><div class="form-fields"><select name="movement">{{selectOptions movement selected=camera.movement valueAttr="value" labelAttr="label"}}</select></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Camera.FramingLabel"}}</label><div class="form-fields"><select name="framing">{{selectOptions framing selected=camera.framing valueAttr="value" labelAttr="label"}}</select></div></div>
+<details data-keep="camera"><summary>{{localize "SHOWRUNNER.Camera.More"}}</summary>
+  {{#if glides}}<div class="form-group"><label>{{localize "SHOWRUNNER.Camera.Speed"}}</label><div class="form-fields"><range-picker name="speed" value="{{camera.speed}}" min="1" max="10" step="1"></range-picker></div></div>{{/if}}
+  {{#if hasArea}}<div class="form-group"><label>{{localize "SHOWRUNNER.Camera.Area"}}</label><div class="form-fields"><range-picker name="area" value="{{camera.area}}" min="10" max="80" step="1"></range-picker></div></div>{{/if}}
+  <div class="form-group"><label>{{#if fits}}{{localize "SHOWRUNNER.Camera.Closest"}}{{else}}{{localize "SHOWRUNNER.Camera.Zoom"}}{{/if}}</label><div class="form-fields"><range-picker name="zoom" value="{{camera.zoom}}" min="20" max="300" step="1"></range-picker></div></div>
+  {{#if hasScene}}<button type="button" data-action="myZoom"><i class="fa-solid fa-magnifying-glass"></i> {{localize "SHOWRUNNER.Camera.MyZoom"}}</button>{{/if}}
+  {{#if fits}}<div class="form-group"><label>{{localize "SHOWRUNNER.Camera.Margin"}}</label><div class="form-fields"><range-picker name="margin" value="{{camera.margin}}" min="1" max="20" step="1"></range-picker></div></div>{{/if}}
+  <div class="form-group"><label>{{localize "SHOWRUNNER.Camera.OffsetX"}}</label><div class="form-fields"><range-picker name="offsetX" value="{{camera.offsetX}}" min="-40" max="40" step="1"></range-picker></div></div>
+  <div class="form-group"><label>{{localize "SHOWRUNNER.Camera.OffsetY"}}</label><div class="form-fields"><range-picker name="offsetY" value="{{camera.offsetY}}" min="-40" max="40" step="1"></range-picker></div></div>
+  <p class="hint">{{localize "SHOWRUNNER.Camera.OffsetHint"}}</p>
+</details>
+{{/if}}
+<p class="hint">{{localize "SHOWRUNNER.Camera.Safe"}}</p>

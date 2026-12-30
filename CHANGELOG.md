@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.7.0
+
+**Chat and turns**
+
+- **Choose what the chat shows:** attacks, damage, saves, checks, initiative, other rolls, cards and written messages, each with its own tick. "Rolls Only" becomes all the rolls.
+- Fixed: "Rolls Only" left out the attacks made with Midi-QOL and the group rolls of Flash Rolls 5e.
+- **Fixed: hit points rolled in public for a monster went on stream.** Hit Dice and hit points are now off, also in the overlays you already have.
+- A card of Midi-QOL that holds an attack and its damage shows only the part you ticked.
+- **Groups in the turn order:** a group of Foundry or D&D 5e, or a band of Minion!, takes one row, with the number of those still standing.
+- The fallen stay in the list, in gray, and the list scrolls to keep the one who is acting in view.
+
+**Hit point bars**
+
+- **Four bars to start from.** Shape, finish and notches are now separate choices, so a ring can have notches too.
+- **Temporary hit points no longer cover the real ones.** They are a strip next to the bar, shown only when there are some, or on the bar right after the real ones.
+- **Healing is marked for a moment**, as damage already was. You choose both colors.
+- Numbers as points, points and maximum, or percent, on the left, in the middle or on the right.
+- Your own thresholds for the colors, bars that fill from the right, inner space, and a slow pulse when low.
+- Fixed: numbers wider than a vertical bar or over the ring, and bars that got thinner without temporary hit points.
+
+**Windows**
+
+- **One window with three pages:** Overlays, Game View and OBS. Send to OBS is always in view, with what is still to be sent.
+- **Setup** checks the OBS user, its permissions, the avatars, the connection and the overlays, and takes you where something is missing. It can give the missing permissions, after asking.
+- **Add Overlay** shows what each overlay looks like. Right-click an overlay to duplicate, export or delete it.
+- **Undo and redo** in the main window too.
+- The Card Editor has all its commands in one row. Drag the elements in the list to change what is in front.
+- The options of an overlay are split between what it shows and how it looks, and only those that make sense are shown.
+- Hide Foundry Interface and Also Hide moved from the module settings to Game View, next to the panels of the other modules.
+
 ## 0.6.1
 
 - Fixed: the X of the Showrunner window did not close it. Since 0.5.0.

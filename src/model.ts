@@ -1,4 +1,5 @@
 /** The page OBS reads, and the rules that keep every piece in its place. No Foundry code here. */
+import { cleanShow, USUAL, type ShowKind } from './chat-kinds.js';
 
 export const PAGE = { width: 1920, height: 1080 } as const;
 export const MIN_SIZE = 20;
@@ -15,8 +16,12 @@ export const CHOICES = {
   focus: ['top', 'center', 'bottom'],
   cardSides: ['all', 'horizontal', 'left', 'bottom'],
   totalAlign: ['left', 'center', 'right'],
-  bar: ['solid', 'gradient', 'segments', 'vertical', 'ring'],
-  temp: ['over', 'above', 'none'],
+  shape: ['bar', 'vertical', 'ring'],
+  finish: ['flat', 'glossy', 'fade'],
+  fillFrom: ['left', 'right'],
+  barText: ['none', 'value', 'full', 'percent'],
+  barTextAlign: ['left', 'center', 'right'],
+  temp: ['above', 'over', 'none'],
   when: ['always', 'turn', 'other', 'down'],
 } as const;
 
@@ -41,18 +46,36 @@ export interface BlockStyle {
   border: number;
   borderColor: string;
   radius: number;
-  bar: (typeof CHOICES.bar)[number];
+  shape: (typeof CHOICES.shape)[number];
+  finish: (typeof CHOICES.finish)[number];
+  notches: boolean;
+  segments: number;
+  /** A notch is full or empty. When off, the last one can be full in part. */
+  wholeNotches: boolean;
+  fillFrom: (typeof CHOICES.fillFrom)[number];
   /** Pixels. 0: it follows the text size, or fills its element on a card. */
   barSize: number;
-  segments: number;
+  /** Room between the bar and its border. */
+  barInset: number;
   barHigh: string;
   barMiddle: string;
   barLow: string;
+  /** Percent of the hit points at which the color changes. 0: never. */
+  middleAt: number;
+  lowAt: number;
   barBack: string;
+  barBackOpacity: number;
   temp: (typeof CHOICES.temp)[number];
   tempColor: string;
-  numbers: boolean;
+  barText: (typeof CHOICES.barText)[number];
+  barTextAlign: (typeof CHOICES.barTextAlign)[number];
+  /** What was just lost, and what was just healed, stay marked for a moment. */
   trail: boolean;
+  trailColor: string;
+  heal: boolean;
+  healColor: string;
+  /** Slow, under lowAt. */
+  pulse: boolean;
   /** Turn order only: the row of who is acting. */
   turnFill: string;
   turnColor: string;
@@ -113,7 +136,8 @@ export interface Block {
   live: boolean;
   text: string;
   messages: number;
-  rollsOnly: boolean;
+  /** Chat only: which messages are shown. */
+  show: ShowKind[];
   style: BlockStyle;
   chat: ChatStyle;
   /** Cards only. */
@@ -158,10 +182,23 @@ export const emptyPage = (): PageData => ({ version: 1, blocks: [], places: {}, 
 export const createStyle = (): BlockStyle => ({
   columns: 1, labels: 'none', box: 'none', align: 'left', font: 'Signika', size: 32, color: '#ffffff', shadow: 'none', fit: 'cover', focus: 'top', weight: 700, labelSize: 60,
   fill: '#15131a', opacity: 100, border: 0, borderColor: '#c9a227', radius: 0,
-  bar: 'solid', barSize: 0, segments: 10, barHigh: '#4fae5b', barMiddle: '#e8a22e', barLow: '#d8453b', barBack: '#000000',
-  temp: 'over', tempColor: '#4fb3ff', numbers: false, trail: true,
+  shape: 'bar', finish: 'flat', notches: false, segments: 10, wholeNotches: true, fillFrom: 'left', barSize: 0, barInset: 0,
+  barHigh: '#4fae5b', barMiddle: '#e8a22e', barLow: '#d8453b', middleAt: 50, lowAt: 25, barBack: '#000000', barBackOpacity: 60,
+  temp: 'above', tempColor: '#8fd0ff', barText: 'none', barTextAlign: 'center', trail: true, trailColor: '#ffffff', heal: true, healColor: '#b6f2bd', pulse: false,
   turnFill: '#a4501f', turnColor: '#ffffff', turnGap: 4, turnEdge: 0, turnEdgeColor: '#2b0f1c',
 });
+
+/** Bars to start from. Only what is about the bar changes: place, font and size stay. */
+const PLAIN: Partial<BlockStyle> = {
+  shape: 'bar', finish: 'flat', notches: false, barInset: 0, border: 0, radius: 6, box: 'none',
+  barHigh: '#4fae5b', barMiddle: '#e8a22e', barLow: '#d8453b', barBack: '#15121a', barBackOpacity: 85,
+};
+export const BAR_LOOKS: Record<string, Partial<BlockStyle>> = {
+  clean: PLAIN,
+  glossy: { ...PLAIN, finish: 'glossy' },
+  notches: { ...PLAIN, notches: true, segments: 10, radius: 4 },
+  ghost: { ...PLAIN, barHigh: '#f0e6d2', barMiddle: '#f0e6d2', barLow: '#f0e6d2', barBackOpacity: 0, barInset: 3, border: 2, borderColor: '#f0e6d2', radius: 99 },
+};
 
 const LIGHT: ChatStyle = {
   custom: false, gap: 6, cardSides: 'all',
@@ -190,7 +227,7 @@ export function createBlock(kind: BlockKind, id: string, name: string): Block {
   const [width, height] = SIZES[kind];
   return {
     id, name, kind, width, height,
-    fields: [], actors: [], live: true, text: '', messages: 5, rollsOnly: false,
+    fields: [], actors: [], live: true, text: '', messages: 5, show: [...USUAL],
     style: { ...createStyle(), box: kind === 'chat' ? 'light' : 'none', weight: kind === 'text' || kind === 'turns' ? 400 : 700 },
     chat: { ...LIGHT }, items: [], exceptions: {}, slots: {}, downGray: 100, downDark: 25,
   };
@@ -324,8 +361,11 @@ function cleanValues<T extends object>(raw: unknown, base: T, limits: Record<str
     return [key, HEX.test(old) && !HEX.test(value) ? old : value];
   })) as T;
 }
-const STYLE_LIMITS = { columns: [1, 12], size: [8, 400], border: [0, 40], radius: [0, 1000], barSize: [0, 400], segments: [2, 50], turnGap: [0, 100], turnEdge: [0, 100], weight: [100, 900], labelSize: [20, 200] } as const;
+const STYLE_LIMITS = { columns: [1, 12], size: [8, 400], border: [0, 40], radius: [0, 1000], barSize: [0, 400], barInset: [0, 40], segments: [2, 50], turnGap: [0, 100], turnEdge: [0, 100], weight: [100, 900], labelSize: [20, 200] } as const;
 const CHAT_LIMITS = { cardBorder: [0, 20], cardPadding: [0, 60], accent: [0, 40], nameSize: [6, 100], titleSize: [6, 100], textSize: [6, 100], totalSize: [6, 200], rollBorder: [0, 20] } as const;
+
+/** Before 0.7.0 one choice said both the shape of a bar and its finish, and the numbers were only on or off. */
+const OLD_BARS: Record<string, Partial<BlockStyle>> = { solid: {}, gradient: { finish: 'glossy' }, segments: { notches: true }, vertical: { shape: 'vertical' }, ring: { shape: 'ring' } };
 
 /** Before 0.5.0 a light or dark box always had round corners, and before 0.6.0 the acting row used the color of the others. */
 export function cleanStyle(raw: unknown, base = createStyle()): BlockStyle {
@@ -333,6 +373,8 @@ export function cleanStyle(raw: unknown, base = createStyle()): BlockStyle {
   const old = { ...base };
   if (v.box === 'light' || v.box === 'dark') old.radius = 4;
   if (typeof v.color === 'string' && HEX.test(v.color)) old.turnColor = v.color;
+  if (typeof v.bar === 'string' && Object.hasOwn(OLD_BARS, v.bar)) Object.assign(old, OLD_BARS[v.bar]);
+  if (typeof v.numbers === 'boolean') old.barText = v.numbers ? 'full' : 'none';
   return cleanValues(raw, old, STYLE_LIMITS);
 }
 export const cleanChat = (raw: unknown): ChatStyle => cleanValues(raw, LIGHT, CHAT_LIMITS);
@@ -432,7 +474,7 @@ export function cleanBlock(raw: unknown): Block | null {
     live: raw.live !== false,
     text: typeof raw.text === 'string' ? raw.text : '',
     messages: whole(raw.messages, 1, 30, base.messages),
-    rollsOnly: raw.rollsOnly === true,
+    show: cleanShow(raw.show, raw.rollsOnly),
     style: cleanStyle(raw.style, base.style),
     chat: cleanChat(raw.chat),
   };

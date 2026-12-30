@@ -1,6 +1,6 @@
-<fieldset class="sr-look"><legend>{{localize "SHOWRUNNER.Chat.Title"}}</legend>
-<p class="hint">{{localize "SHOWRUNNER.Chat.Hint"}}</p>
-<div class="sr-looks">{{#each chat.looks}}<button type="button" data-action="chatLook" data-look="{{value}}">{{label}}</button>{{/each}}</div>
+<div class="sr-group"><h4>{{localize "SHOWRUNNER.Look.StartFrom"}}</h4>
+<div class="sr-samples sr-three">{{#each chat.looks}}<button type="button" data-action="chatLook" data-look="{{value}}"><span class="sr-chat-sample" style="background: {{card}}; color: {{text}}; border-left-color: {{accent}}">Akra<b style="color: {{total}}">24</b></span><span>{{label}}</span></button>{{/each}}</div>
+<p class="hint">{{localize "SHOWRUNNER.Chat.Hint"}}</p></div>
 <label class="checkbox"><input type="checkbox" name="chat.custom" {{checked chat.style.custom}} data-save> <span>{{localize "SHOWRUNNER.Chat.Custom"}}</span></label>
 {{#if chat.style.custom}}
 <details data-keep="chat-card"><summary>{{localize "SHOWRUNNER.Chat.Card"}}</summary>
@@ -54,4 +54,3 @@
 <div class="form-group"><label>{{localize "SHOWRUNNER.Chat.DieText"}}</label><div class="form-fields"><color-picker name="chat.dieText" value="{{chat.style.dieText}}" data-save></color-picker></div></div>
 </details>
 {{/if}}
-</fieldset>

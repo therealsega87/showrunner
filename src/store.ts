@@ -1,4 +1,5 @@
 import { cleanCamera, type Camera } from './camera-model.js';
+import { History } from './history.js';
 import { arrange, cleanAvatars, cleanFolder, cleanImages, cleanPage, cleanPlaces, isObject, emptyPage, type Layout, type PageData, type Rect, type SharedImages } from './model.js';
 
 export const MODULE_ID = 'showrunner';
@@ -13,8 +14,9 @@ export function registerStore(): void {
 
   // In Foundry's own settings, where only a GM sees them.
   register('observer', { ...shown('Observer'), type: String, default: '', choices: observerChoices });
-  register('hideInterface', { ...shown('HideInterface'), type: Boolean, default: false });
-  register('alsoHide', { ...shown('AlsoHide'), type: String, default: '' });
+  // Chosen in the Game View, next to the panels of the other modules.
+  register('hideInterface', { type: Boolean, default: false });
+  register('alsoHide', { type: String, default: '' });
 
   register('hiddenPanels', { type: Object, default: {} });
   register('rehearsal', { type: Object, default: {} });
@@ -28,12 +30,13 @@ export function registerStore(): void {
   register('sent', { type: Object, default: {} });
   // Only in this browser: the password never reaches the server or the other users.
   register('obs', { scope: 'client', type: Object, default: {} });
+  register('setupAlone', { scope: 'client', type: Boolean, default: false });
   // 0.1.0 only, read once by moveOldSettings.
   register('gameView', { type: Object, default: {} });
 }
 
 /** Never a GM: their page shows secrets, and they would lose the controls. */
-function observerChoices(): Record<string, string> {
+export function observerChoices(): Record<string, string> {
   const users = game.users?.filter((u: any) => !u.isGM) ?? [];
   return { '': game.i18n.localize('SHOWRUNNER.Settings.Observer.None'), ...Object.fromEntries(users.map((u: any) => [u.id, u.name])) };
 }
@@ -58,6 +61,12 @@ export function readAvatarPlace(): { source: string; bucket: string } {
 }
 export const readAvatars = (): Record<string, string> => cleanAvatars(get('avatars'));
 export const readHiding = (): { on: boolean; also: string } => ({ on: get('hideInterface') === true, also: String(get('alsoHide') ?? '').trim() });
+export const writeObserver = (id: string): Promise<unknown> => set('observer', id);
+export const writeHiding = (on: boolean): Promise<unknown> => set('hideInterface', on);
+export const writeAlsoHide = (also: string): Promise<unknown> => set('alsoHide', also);
+/** Whether the setup window opens by itself when something is missing. Each GM decides for itself. */
+export const readSetupAlone = (): boolean => get('setupAlone') === true;
+export const writeSetupAlone = (on: boolean): Promise<unknown> => set('setupAlone', on);
 /** The panels of other modules ticked by the GM. */
 export function readHiddenPanels(): string[] {
   const raw = get('hiddenPanels');
@@ -85,23 +94,43 @@ export async function writePage(data: PageData): Promise<Layout> {
 }
 
 let queue: Promise<unknown> = Promise.resolve();
-/** One change at a time, each on the latest data: two quick edits, or two windows, must not undo each other. */
-export function changePage(fn: (data: PageData) => void): Promise<Layout> {
-  const next = queue.then(() => {
-    const data = foundry.utils.deepClone(readLayout().data) as PageData;
-    fn(data);
-    return writePage(data);
-  });
+const inLine = <T>(job: () => Promise<T>): Promise<T> => {
+  const next = queue.then(job);
   queue = next.catch(() => undefined);
   return next;
-}
+};
 
-export interface ObsSettings { address: string; password: string; map: boolean }
+/** What the overlays were, in this window of Foundry only. */
+const history = new History<PageData>((data) => JSON.stringify([data.blocks, data.places]));
+export const pageHistory = (): { undo: boolean; redo: boolean } => ({ undo: history.canUndo, redo: history.canRedo });
+
+/** One change at a time, each on the latest data: two quick edits, or two windows, must not undo each other. */
+export const changePage = (fn: (data: PageData) => void): Promise<Layout> => inLine(async () => {
+  const before = readLayout().data;
+  const data = foundry.utils.deepClone(before) as PageData;
+  fn(data);
+  const layout = arrange(cleanPage(data));
+  // Before saving: that draws the windows again, and they show whether there is a way back.
+  history.add(before, layout.data);
+  return writePage(layout.data).then(() => layout);
+});
+
+/** false: the overlays were changed elsewhere in the meantime, and going back would lose that. */
+export const stepPage = (way: 'undo' | 'redo'): Promise<boolean> => inLine(async () => {
+  const { data } = readLayout();
+  const target = history.step(way, data);
+  if (!target) return false;
+  await writePage({ ...foundry.utils.deepClone(target), refresh: data.refresh });
+  return true;
+});
+
+/** worked: when OBS last answered. Showrunner does not stay connected. */
+export interface ObsSettings { address: string; password: string; map: boolean; worked: number }
 export function readObs(): ObsSettings {
   const raw = get('obs');
   const o = isObject(raw) ? raw : {};
   const text = (v: unknown, fallback = ''): string => (typeof v === 'string' && v ? v : fallback);
-  return { address: text(o.address, '127.0.0.1:4455'), password: text(o.password), map: o.map !== false };
+  return { address: text(o.address, '127.0.0.1:4455'), password: text(o.password), map: o.map !== false, worked: Number(o.worked) || 0 };
 }
 export const writeObs = (obs: ObsSettings): Promise<unknown> => set('obs', obs);
 
@@ -111,11 +140,12 @@ export interface Sent {
   places: Record<string, Rect>;
   /** The scenes this world may touch, the last one used first. */
   scenes: string[];
+  at: number;
 }
 export function readSent(): Sent {
   const raw = get('sent');
   const s = isObject(raw) ? raw : {};
-  return { places: cleanPlaces(s.places), scenes: Array.isArray(s.scenes) ? s.scenes.filter((n): n is string => typeof n === 'string') : [] };
+  return { places: cleanPlaces(s.places), scenes: Array.isArray(s.scenes) ? s.scenes.filter((n): n is string => typeof n === 'string') : [], at: Number(s.at) || 0 };
 }
 export const writeSent = (sent: Sent): Promise<unknown> => set('sent', sent);
 

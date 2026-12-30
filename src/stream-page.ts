@@ -1,7 +1,7 @@
 import { loadFonts } from './fonts.js';
 import { followRehearsal } from './rehearsal.js';
 import { type Piece } from './model.js';
-import { patchData, renderPiece, showLastMessages } from './render.js';
+import { patchData, renderPiece, showCurrentTurn, showLastMessages } from './render.js';
 import { onStoreChange, readAvatars, readLayout } from './store.js';
 
 /** /stream?showrunner is ours. A plain /stream stays Foundry's, so other modules keep working. */
@@ -67,6 +67,7 @@ export function startStreamPage(): void {
         if (old) old.replaceWith(next);
         else host.append(next);
         if (piece.block.kind === 'chat') showLastMessages(next);
+        if (piece.block.kind === 'turns') showCurrentTurn(next);
       }
     } catch (error) {
       console.error('Showrunner | The page could not be updated', error);
@@ -100,6 +101,9 @@ export function startStreamPage(): void {
     Hooks.on(`${action}ChatMessage`, () => mark('chat'));
     Hooks.on(`${action}Combat`, markTurn);
     Hooks.on(`${action}Combatant`, markTurn);
+    Hooks.on(`${action}CombatantGroup`, markTurn);
+    // A monster marked as dead has an actor of its own, that no other piece follows.
+    Hooks.on(`${action}ActiveEffect`, (effect: any) => { if (effect.statuses?.has(CONFIG.specialStatusEffects?.DEFEATED ?? 'dead')) mark('turns'); });
   }
   followRehearsal(() => { for (const { actorId } of readLayout().pieces) mark(actorId ?? undefined); });
   onStoreChange(() => { everything = true; schedule(); });

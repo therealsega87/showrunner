@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addBlock, arrange, cleanBlock, cleanFolder, cleanImages, cleanPage, createBlock, createStyle, cropList, cropOf, emptyPage, freePlaces, itemsFor, matchAvatars, overlaps, PAGE, slotOf, snap, unsent, unusedPlaces, type Block, type PageData } from '../src/model.js';
+import { History } from '../src/history.js';
+import { addBlock, arrange, BAR_LOOKS, cleanBlock, cleanFolder, cleanImages, cleanPage, cleanStyle, createBlock, createStyle, cropList, cropOf, emptyPage, freePlaces, itemsFor, matchAvatars, overlaps, PAGE, slotOf, snap, unsent, unusedPlaces, type Block, type PageData } from '../src/model.js';
 import { tidyFormula } from '../src/formula.js';
 import { adopt, fontsOf, merge, readShared, share } from '../src/share.js';
 import { isPublic } from '../src/secrets.js';
@@ -170,7 +171,7 @@ describe('cards', () => {
   it('survives damage', () => {
     const cleaned = cleanBlock({ ...card(), items: [{ id: 'x' }, 5, { ...card().items[0], x: 5000, style: { size: 'no', bar: 'cube', fill: 'red' } }], exceptions: { a: { gone: {} }, b: 3 } })!;
     expect(cleaned.items).toHaveLength(1);
-    expect(cleaned.items[0]).toMatchObject({ x: 236, style: { size: 32, bar: 'solid', fill: '#15131a' } });
+    expect(cleaned.items[0]).toMatchObject({ x: 236, style: { size: 32, shape: 'bar', finish: 'flat', fill: '#15131a' } });
     expect(cleaned.exceptions).toEqual({});
   });
 
@@ -185,7 +186,7 @@ describe('cards', () => {
 
 it('keeps overlays made before 0.5.0 as they were', () => {
   const old = { id: 'o', name: 'Old', kind: 'data', fields: ['hpBar'], actors: ['a'], width: 300, height: 60, style: { columns: 1, labels: 'none', box: 'dark', align: 'left', font: 'Signika', size: 32, color: '#ffffff' } };
-  expect(cleanBlock(old)).toMatchObject({ kind: 'data', items: [], exceptions: {}, chat: { custom: false }, style: { box: 'dark', radius: 4, border: 0, bar: 'solid' } });
+  expect(cleanBlock(old)).toMatchObject({ kind: 'data', items: [], exceptions: {}, chat: { custom: false }, style: { box: 'dark', radius: 4, border: 0, shape: 'bar', finish: 'flat', barText: 'none' } });
   expect(cleanBlock({ ...old, style: { ...old.style, box: 'dark', radius: 0 } })!.style.radius).toBe(0);
   expect(cleanBlock(cleanBlock(old))).toEqual(cleanBlock(old));
 });
@@ -254,4 +255,50 @@ it('writes formulas people can read', () => {
   expect(f(die(1, 6), { operator: '*' }, { number: 2 })).toBe('raw');
   expect(f({ rolls: [] })).toBe('raw');
   expect(tidyFormula({ formula: '1d6' })).toBe('1d6');
+});
+
+it('turns the bars made before 0.7.0 into the same ones', () => {
+  const style = (raw: object): object => cleanStyle(raw);
+  expect(style({ bar: 'solid', numbers: true, temp: 'over' })).toMatchObject({ shape: 'bar', finish: 'flat', notches: false, barText: 'full', temp: 'over' });
+  expect(style({ bar: 'gradient', numbers: false })).toMatchObject({ shape: 'bar', finish: 'glossy', barText: 'none' });
+  expect(style({ bar: 'segments', segments: 8 })).toMatchObject({ shape: 'bar', notches: true, segments: 8 });
+  expect(style({ bar: 'vertical' })).toMatchObject({ shape: 'vertical' });
+  expect(style({ bar: 'ring' })).toMatchObject({ shape: 'ring' });
+  // What was saved after the change wins over what is left from before.
+  expect(style({ bar: 'ring', shape: 'bar', numbers: true, barText: 'percent' })).toMatchObject({ shape: 'bar', barText: 'percent' });
+  expect(cleanStyle({ bar: 'constructor' })).toEqual(createStyle());
+});
+
+it('starts a bar from a look without touching its text', () => {
+  for (const look of Object.values(BAR_LOOKS)) {
+    for (const key of ['font', 'size', 'color', 'barText', 'temp', 'columns']) expect(look).not.toHaveProperty(key);
+    expect(cleanStyle({ ...createStyle(), ...look })).toEqual({ ...createStyle(), ...look });
+  }
+});
+
+describe('undo', () => {
+  const history = (): History<number[]> => new History<number[]>((v) => JSON.stringify(v), 3);
+  it('goes back and forward', () => {
+    const h = history();
+    h.add([1], [2]); h.add([2], [3]);
+    expect([h.step('undo', [3]), h.step('undo', [2]), h.step('undo', [1])]).toEqual([[2], [1], null]);
+    expect(h.step('redo', [1])).toEqual([2]);
+    h.add([2], [9]);
+    expect(h.canRedo).toBe(false);
+  });
+  it('gives up when somebody else changed the overlays', () => {
+    const h = history();
+    h.add([1], [2]);
+    expect(h.step('undo', [7])).toBeNull();
+    expect([h.canUndo, h.canRedo]).toEqual([false, false]);
+  });
+  it('ignores what changes nothing, and forgets the oldest', () => {
+    const h = history();
+    h.add([1], [1]);
+    expect(h.canUndo).toBe(false);
+    for (let i = 0; i < 5; i++) h.add([i], [i + 1]);
+    let now = [5], steps = 0;
+    for (let next = h.step('undo', now); next; next = h.step('undo', now)) { now = next; steps++; }
+    expect([steps, now]).toEqual([3, [2]]);
+  });
 });

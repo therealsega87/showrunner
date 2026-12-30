@@ -1,10 +1,12 @@
 import { customAvatar } from './avatar.js';
 import { sampleMessages } from './chat-sample.js';
 import { tidyFormula } from './formula.js';
-import { FIXED_BOX, FIXED_IMAGE, FIXED_TEXT, itemsFor, slotOf, type BlockStyle, type ChatStyle, type Piece } from './model.js';
+import { createStyle, FIXED_BOX, FIXED_IMAGE, FIXED_TEXT, itemsFor, slotOf, type BlockStyle, type ChatStyle, type Piece } from './model.js';
 import { PATH_PREFIX, rehearsal, type Value } from './systems/adapter.js';
 import { adapter } from './systems/index.js';
+import { sortMessage, verdict, type RollKind, type Sorted } from './chat-kinds.js';
 import { isPublic } from './secrets.js';
+import { turnRows } from './turns.js';
 
 const make = (tag: string, className: string, text?: string): HTMLElement => {
   const element = document.createElement(tag);
@@ -26,8 +28,8 @@ function dress(element: HTMLElement, style: BlockStyle): void {
   element.classList.toggle('sr-boxed', !!fill || style.border > 0);
   Object.assign(element.style, { fontFamily: font(style.font), fontSize: `${style.size}px`, color: style.color });
   const values = {
-    fill: fill ? faded(fill, style.opacity) : 'transparent', border: `${style.border}px solid ${style.borderColor}`, radius: `${style.radius}px`, 'bar-radius': `${style.radius || { vertical: 6, segments: 3, solid: 99, gradient: 99, ring: 99 }[style.bar]}px`, fit: style.fit, focus: style.focus, weight: style.weight, label: `${style.labelSize / 100}em`,
-    high: style.barHigh, middle: style.barMiddle, low: style.barLow, back: faded(style.barBack, 60), 'temp-color': style.tempColor,
+    fill: fill ? faded(fill, style.opacity) : 'transparent', border: `${style.border}px solid ${style.borderColor}`, radius: `${style.radius}px`, 'bar-radius': `${style.radius || (style.notches ? 3 : style.shape === 'vertical' ? 6 : 99)}px`, fit: style.fit, focus: style.focus, weight: style.weight, label: `${style.labelSize / 100}em`,
+    high: style.barHigh, middle: style.barMiddle, low: style.barLow, back: faded(style.barBack, style.barBackOpacity), 'trail-color': faded(style.trailColor, 80), 'heal-color': style.healColor, 'bar-inset': `${style.barInset}px`, 'temp-color': style.tempColor,
     'bar-size': style.barSize ? `${style.barSize}px` : 'initial', segments: style.segments,
     'turn-fill': style.turnFill, 'turn-color': style.turnColor, 'turn-gap': `${style.turnGap}px`, 'turn-edge': `${style.turnEdge}px`, 'turn-edge-color': style.turnEdgeColor,
   };
@@ -68,23 +70,57 @@ export async function renderPiece(piece: Piece, refresh = 0, view: View = {}): P
   return element;
 }
 
+const pair = (now: unknown, max: unknown): string => `${now ?? 0}/${max ?? 0}`;
+
+function barNumbers(value: Value, style: BlockStyle): HTMLElement | null {
+  if (style.barText === 'none') return null;
+  const { ratio = 0, now, max } = value;
+  const text = make('div', 'sr-numbers');
+  const main = make('span', '', style.barText === 'percent' ? `${Math.round(ratio * 100)}%` : style.barText === 'full' ? pair(now, max) : String(now ?? 0));
+  // A vertical bar is narrow: the maximum goes under the points.
+  if (style.barText === 'full' && style.shape === 'vertical') main.replaceChildren(String(now ?? 0), make('small', '', `/${max ?? 0}`));
+  text.append(main);
+  if (value.tempText && style.temp !== 'none') text.append(make('span', 'sr-numbers-temp', value.tempText));
+  return text;
+}
+
+/**
+ * Every layer has a start and a length, and the style sheet turns them into a stretch of a bar, of a column or of a ring.
+ * The temporary points never cover the real ones nor make them shorter.
+ */
 function renderBar(value: Value, style: BlockStyle): HTMLElement {
-  const bar = make('div', `sr-bar sr-bar-${style.bar} sr-temp-${style.temp}`);
+  const bar = make('div', `sr-bar sr-shape-${style.shape} sr-finish-${style.finish} sr-temp-${style.temp} sr-text-${style.barTextAlign}`);
   const { ratio = 0, temp = 0 } = value;
-  bar.dataset.level = ratio > 0.5 ? 'high' : ratio > 0.25 ? 'middle' : 'low';
-  bar.style.setProperty('--sr-ratio', String(ratio));
-  bar.style.setProperty('--sr-late', String(ratio));
+  bar.classList.toggle('sr-notches', style.notches);
+  bar.classList.toggle('sr-from-right', style.fillFrom === 'right' && style.shape === 'bar');
+  bar.classList.toggle('sr-pulse', style.pulse);
+  const percent = ratio * 100;
+  bar.dataset.level = percent <= style.lowAt && style.lowAt ? 'low' : percent <= style.middleAt && style.middleAt ? 'middle' : 'high';
+  bar.dataset.temp = String(temp > 0 && style.temp !== 'none');
+  const shown = style.notches && style.wholeNotches ? Math.ceil(Math.round(ratio * style.segments * 1000) / 1000) / style.segments : ratio;
+  for (const name of ['ratio', 'late', 'gain']) bar.style.setProperty(`--sr-${name}`, String(shown));
   bar.style.setProperty('--sr-extra', String(style.temp === 'none' ? 0 : temp));
   const track = make('div', 'sr-track');
-  if (style.trail) track.append(make('div', 'sr-trail'));
-  track.append(make('div', 'sr-fill'));
-  bar.append(track, make('div', 'sr-extra'));
-  if (style.numbers) {
-    const text = make('div', 'sr-numbers', value.text ?? '');
-    if (value.tempText && style.temp !== 'none') text.append(make('span', 'sr-numbers-temp', value.tempText));
-    bar.append(text);
-  }
+  if (style.trail) track.append(make('div', 'sr-layer sr-trail'));
+  track.append(make('div', 'sr-layer sr-fill'));
+  if (style.heal) track.append(make('div', 'sr-layer sr-heal'));
+  if (style.temp === 'over') track.append(make('div', 'sr-layer sr-beyond'), make('div', 'sr-layer sr-spill'));
+  bar.append(track);
+  if (style.temp === 'above') bar.append(make('div', 'sr-layer sr-strip-temp'));
+  const text = barNumbers(value, style);
+  if (text) bar.append(text);
   return bar;
+}
+
+/** A small bar with this look, for the editor. */
+export function sampleBar(look: Partial<BlockStyle>): string {
+  const style = { ...createStyle(), ...look, size: 14, barText: 'none' as const };
+  const box = make('span', 'sr-bar-sample');
+  dress(box, style);
+  const cell = make('div', 'sr-cell sr-gauge');
+  cell.append(renderBar({ ratio: 0.7 }, style));
+  box.append(cell);
+  return box.outerHTML;
 }
 
 /** One stat of one character. null: there is nothing to show. */
@@ -101,7 +137,7 @@ function renderCell(actor: any, id: string, style: BlockStyle, refresh: number, 
     cell.append(img);
   } else if (value.ratio !== undefined) {
     cell.classList.add('sr-gauge');
-    if (style.bar === 'vertical' || style.bar === 'ring') cell.classList.add('sr-tall');
+    if (style.shape !== 'bar') cell.classList.add('sr-tall');
     cell.append(renderBar(value, style));
   } else {
     if (style.labels !== 'none' && id !== 'name' && id !== 'tokenName') cell.append(make('span', 'sr-label', short(id)));
@@ -185,8 +221,8 @@ export function patchData(old: HTMLElement, next: HTMLElement): boolean {
     const bar = cell.querySelector<HTMLElement>('.sr-bar');
     const newBar = after[i].querySelector<HTMLElement>('.sr-bar');
     if (bar && newBar) {
-      for (const name of ['--sr-ratio', '--sr-late', '--sr-extra']) bar.style.setProperty(name, newBar.style.getPropertyValue(name));
-      bar.dataset.level = newBar.dataset.level;
+      for (const name of ['--sr-ratio', '--sr-late', '--sr-gain', '--sr-extra']) bar.style.setProperty(name, newBar.style.getPropertyValue(name));
+      Object.assign(bar.dataset, newBar.dataset);
       bar.querySelector('.sr-numbers')?.replaceWith(newBar.querySelector('.sr-numbers')!);
     } else if (!cell.isEqualNode(after[i])) cell.replaceChildren(...after[i].childNodes);
   });
@@ -196,12 +232,20 @@ export function patchData(old: HTMLElement, next: HTMLElement): boolean {
 function renderTurns(element: HTMLElement): void {
   const combat = fight();
   if (!combat) return;
-  for (const combatant of combat.turns) {
-    if (combatant.hidden) continue;
-    const row = make('div', 'sr-turn', combatant.name);
-    if (combatant.id === combat.combatant?.id) row.classList.add('sr-current');
+  for (const { name, count, current, down } of turnRows(combat)) {
+    const row = make('div', 'sr-turn');
+    row.append(make('span', 'sr-turn-name', name));
+    if (count > 1) row.append(make('span', 'sr-turn-count', `×${count}`));
+    row.classList.toggle('sr-current', current);
+    row.classList.toggle('sr-fallen', down);
     element.append(row);
   }
+}
+
+/** A long fight does not fit: the one who is acting is always in view. Call it when the piece is on the page. */
+export function showCurrentTurn(turns: HTMLElement): void {
+  const row = turns.querySelector<HTMLElement>('.sr-current');
+  if (row) turns.scrollTop = row.offsetTop - (turns.clientHeight - row.offsetHeight) / 2;
 }
 
 function dressChat(element: HTMLElement, chat: ChatStyle): void {
@@ -242,20 +286,56 @@ function addPortrait(card: HTMLElement, message: any, refresh: number): void {
   card.prepend(img);
 }
 
+/** Midi-QOL can hide the rolls of a GM from the players, and only its own card knows how. */
+function midiHides(message: any, kind: RollKind): boolean {
+  if (!message.flags?.['midi-qol'] || !message.author?.isGM) return false;
+  const settings = (globalThis as any).MidiQOL?.configSettings?.() ?? {};
+  const how = kind === 'attack' ? settings.gmAttackDisplay : kind === 'damage' ? settings.gmDamageDisplay : 'full';
+  return (how ?? 'full') !== 'full';
+}
+
+/**
+ * The messages to draw for one that is wanted only in part. They are made again from its rolls, instead of cutting the card
+ * of another module: a new version of that module could bring back what the GM took away.
+ */
+function partsOf(message: any, sorted: Sorted, show: readonly string[]): any[] {
+  const Message = CONFIG.ChatMessage.documentClass;
+  const types = CONFIG.ChatMessage.dataModels ?? {};
+  const { item, activity } = message.system?.toObject?.() ?? {};
+  return [...sorted.rolls].filter(([kind]) => show.includes(kind) && !midiHides(message, kind)).map(([kind, rolls]) => {
+    const type = kind === 'damage' && rolls.every((r) => r.options?.rollType === 'healing') ? 'healing' : kind;
+    const label = message.getAssociatedItem?.()?.name ?? item?.name ?? message.flavor ?? '';
+    const data = { author: message.author?.id, timestamp: message.timestamp, speaker: message.speaker, flavor: label, rolls: rolls.map((r) => r.toJSON()) };
+    if (!types[type]) return new Message(data);
+    const system = Object.fromEntries(Object.entries({ item: item && { id: item.id, uuid: item.uuid, type: item.type }, activity: activity && { id: activity.id, uuid: activity.uuid, type: activity.type } }).filter(([, v]) => v));
+    return new Message({ ...data, type, system });
+  });
+}
+
 async function renderChat(element: HTMLElement, piece: Piece, refresh: number, sample: boolean): Promise<void> {
-  const { messages, rollsOnly, style, chat } = piece.block;
+  const { messages, show, style, chat } = piece.block;
   const theme = style.box === 'light' ? 'theme-light' : 'theme-dark';
   const all = sample ? await sampleMessages() : game.messages.contents.filter((m: any) => isPublic(m));
-  for (const message of all.filter((m: any) => !rollsOnly || m.isRoll).slice(-messages)) {
+  const wanted = all.map((message: any) => { const sorted = sortMessage(message); return { message, sorted, answer: verdict(sorted, show) }; }).filter((m: any) => m.answer !== 'none').slice(-messages);
+  const whole = new Set(wanted.filter((m: any) => m.answer === 'all').map((m: any) => m.message.id));
+  for (const { message, sorted, answer } of wanted) {
     try {
-      const card = await message.renderHTML({ canDelete: false });
-      card.classList.remove('theme-light', 'theme-dark');
-      card.classList.add('themed', theme);
-      // Foundry and other modules write the player's color on the message itself, over any style.
-      if (chat.custom) card.style.removeProperty('border-color');
-      if (chat.custom && chat.formula) addFormula(card, message);
-      if (chat.custom && chat.portrait) addPortrait(card, message, refresh);
-      element.append(card);
+      for (const part of answer === 'some' ? partsOf(message, sorted, show) : [message]) {
+        const card = await part.renderHTML({ canDelete: false });
+        // D&D 5e hides a save or a check that its own card already sums up. Without that card it has to be seen.
+        if (card.hidden && !whole.has(message.system?.origin?.id)) card.hidden = false;
+        for (const summary of card.querySelectorAll('[data-message-id].card-summary')) {
+          const source = game.messages.get((summary as HTMLElement).dataset.messageId);
+          if (!source || !isPublic(source) || verdict(sortMessage(source), show) === 'none') summary.remove();
+        }
+        card.classList.remove('theme-light', 'theme-dark');
+        card.classList.add('themed', theme);
+        // Foundry and other modules write the player's color on the message itself, over any style.
+        if (chat.custom) card.style.removeProperty('border-color');
+        if (chat.custom && chat.formula) addFormula(card, part);
+        if (chat.custom && chat.portrait) addPortrait(card, message, refresh);
+        element.append(card);
+      }
     } catch (error) {
       console.warn('Showrunner | A chat message could not be drawn', error);
     }

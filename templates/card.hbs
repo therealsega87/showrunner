@@ -1,64 +1,68 @@
 <div class="sr-window">
 {{#if gone}}<p class="hint">{{localize "SHOWRUNNER.Card.Gone"}}</p>{{else}}
+<div class="sr-tools sr-top">
+  <button type="button" class="icon fa-solid fa-rotate-left" data-action="undo" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Undo"}}" {{disabled (not canUndo)}}></button>
+  <button type="button" class="icon fa-solid fa-rotate-right" data-action="redo" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Redo"}}" {{disabled (not canRedo)}}></button>
+  {{#if actors.length}}
+  <select name="actorId" aria-label="{{localize "SHOWRUNNER.Card.Character"}}">{{selectOptions actors selected=actorId valueAttr="value" labelAttr="label"}}</select>
+  <label class="checkbox" data-tooltip="{{localize "SHOWRUNNER.Card.OnlyHint"}}"><input type="checkbox" name="only" {{checked only}}> <span>{{localize "SHOWRUNNER.Card.Only" name=name}}</span></label>
+  {{#if own}}{{#if only}}<button type="button" data-action="reset"><i class="fa-solid fa-arrows-rotate"></i> {{localize "SHOWRUNNER.Card.Reset"}}</button>{{/if}}{{/if}}
+  {{/if}}
+  <span class="sr-space"></span>
+  <label>{{localize "SHOWRUNNER.Card.View"}}</label>{{> "modules/showrunner/templates/seg.hbs" name="state" options=states value=state}}
+  <button type="button" data-action="tryBars"><i class="fa-solid fa-play"></i> {{localize "SHOWRUNNER.Pieces.TryBars"}}</button>
+</div>
+{{#unless actors.length}}<p class="sr-notice"><span>{{localize "SHOWRUNNER.Card.NoCharacter"}}</span></p>{{/unless}}
+{{#if own}}{{#unless only}}<p class="sr-notice"><span>{{localize "SHOWRUNNER.Card.Own" name=name}}</span></p>{{/unless}}{{/if}}
 <section class="sr-composer">
   <aside class="sr-left">
-    <fieldset>
-      <legend>{{localize "SHOWRUNNER.Card.Elements"}}</legend>
+    {{#if adding}}
+    <button type="button" data-action="addDone"><i class="fa-solid fa-arrow-left"></i> {{localize "SHOWRUNNER.Card.Back"}}</button>
+    <div class="sr-catalogue sr-add-list">
+      <div class="sr-buttons">
+        <button type="button" data-action="addField" data-field="{{fixedText}}"><i class="fa-solid fa-font"></i> {{localize "SHOWRUNNER.Card.Text"}}</button>
+        <button type="button" data-action="addField" data-field="{{fixedBox}}"><i class="fa-solid fa-square"></i> {{localize "SHOWRUNNER.Card.Box"}}</button>
+        <button type="button" data-action="addField" data-field="{{fixedImage}}"><i class="fa-solid fa-image"></i> {{localize "SHOWRUNNER.Card.Image"}}</button>
+        <button type="button" data-action="addFrame"><i class="fa-solid fa-bolt"></i> {{localize "SHOWRUNNER.Card.TurnFrame"}}</button>
+      </div>
+      {{> "modules/showrunner/templates/catalogue.hbs"}}
+    </div>
+    {{else}}
+    <button type="button" class="bright" data-action="addOpen"><i class="fa-solid fa-plus"></i> {{localize "SHOWRUNNER.Card.Add"}}</button>
+    <div class="sr-list">
       {{#each items}}
-      <div class="sr-row {{#if active}}active{{/if}} {{#if hidden}}off{{/if}}"><span data-action="select" data-id="{{id}}">{{label}}</span>{{#if turn}}<i class="fa-solid fa-bolt" data-tooltip="{{localize "SHOWRUNNER.Card.When.turn"}}"></i>{{/if}}{{#if down}}<i class="fa-solid fa-skull" data-tooltip="{{localize "SHOWRUNNER.Card.When.down"}}"></i>{{/if}}{{#if other}}<i class="fa-regular fa-clock" data-tooltip="{{localize "SHOWRUNNER.Card.When.other"}}"></i>{{/if}}
-        {{#if ../only}}<button type="button" class="icon fa-solid {{#if hidden}}fa-eye-slash{{else}}fa-eye{{/if}}" data-action="toggle" data-id="{{id}}" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Hide"}}"></button>{{/if}}</div>
+      <div class="sr-row {{#if active}}active{{/if}} {{#if hidden}}off{{/if}}" data-id="{{id}}" draggable="true"><a data-action="select" data-id="{{id}}"><i class="fa-solid fa-fw {{icon}}"></i> <span>{{label}}</span></a>{{#if turn}}<i class="fa-solid fa-bolt" data-tooltip="{{localize "SHOWRUNNER.Card.When.turn"}}"></i>{{/if}}{{#if down}}<i class="fa-solid fa-skull" data-tooltip="{{localize "SHOWRUNNER.Card.When.down"}}"></i>{{/if}}{{#if other}}<i class="fa-regular fa-clock" data-tooltip="{{localize "SHOWRUNNER.Card.When.other"}}"></i>{{/if}}{{#if ../only}}<button type="button" class="icon fa-solid {{#if hidden}}fa-eye-slash{{else}}fa-eye{{/if}}" data-action="toggle" data-id="{{id}}" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Hide"}}"></button>{{/if}}</div>
       {{else}}<p class="hint">{{localize "SHOWRUNNER.Card.None"}}</p>{{/each}}
-    </fieldset>
-    <fieldset class="sr-catalogue">
-      <legend>{{localize "SHOWRUNNER.Card.Add"}}</legend>
-      <button type="button" data-action="addField" data-field="{{fixedText}}"><i class="fa-solid fa-font"></i> {{localize "SHOWRUNNER.Card.Text"}}</button>
-      <button type="button" data-action="addField" data-field="{{fixedBox}}"><i class="fa-solid fa-square"></i> {{localize "SHOWRUNNER.Card.Box"}}</button>
-      <button type="button" data-action="addField" data-field="{{fixedImage}}"><i class="fa-solid fa-image"></i> {{localize "SHOWRUNNER.Card.Image"}}</button>
-      <button type="button" data-action="addFrame"><i class="fa-solid fa-bolt"></i> {{localize "SHOWRUNNER.Card.TurnFrame"}}</button>
-      <input type="search" name="search" value="{{search}}" placeholder="{{localize "SHOWRUNNER.Block.Search"}}">
-      {{#each groups}}
-      <details data-name="{{name}}" data-keep="group-{{name}}"><summary>{{name}}</summary><div>{{#each fields}}<button type="button" data-action="addField" data-field="{{id}}">{{label}}</button>{{/each}}</div></details>
-      {{/each}}
-      <div class="sr-path"><input type="text" name="customPath" placeholder="system.attributes.hp.value"><button type="button" data-action="addPath">{{localize "SHOWRUNNER.Block.AddPath"}}</button></div>
-    </fieldset>
+    </div>
+    {{#if items.length}}<p class="hint">{{localize "SHOWRUNNER.Card.Layers"}}</p>{{/if}}
+    <div class="sr-bottom"><details data-keep="card"><summary>{{localize "SHOWRUNNER.Card.Whole"}} <small>{{block.width}} × {{block.height}}</small></summary>
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Card.Size"}}</label><div class="form-fields"><input type="number" data-card="width" value="{{block.width}}" min="20" max="1920" aria-label="{{localize "SHOWRUNNER.Images.Width"}}"><span>×</span><input type="number" data-card="height" value="{{block.height}}" min="20" max="1080" aria-label="{{localize "SHOWRUNNER.Images.Height"}}"></div></div>
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Card.Grid"}}</label><div class="form-fields"><input type="number" name="grid" value="{{grid}}" min="1" max="100"></div></div>
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Card.DownGray"}}</label><div class="form-fields"><input type="number" data-block="downGray" value="{{block.downGray}}" min="0" max="100"></div></div>
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Card.DownDark"}}</label><div class="form-fields"><input type="number" data-block="downDark" value="{{block.downDark}}" min="0" max="90"></div></div>
+    </details></div>
+    {{/if}}
   </aside>
 
   <section class="sr-middle">
-    <div class="sr-tools">
-      <button type="button" class="icon fa-solid fa-rotate-left" data-action="undo" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Undo"}}" {{disabled (not canUndo)}}></button>
-      <button type="button" class="icon fa-solid fa-rotate-right" data-action="redo" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Redo"}}" {{disabled (not canRedo)}}></button>
-      <label>{{localize "SHOWRUNNER.Card.Size"}}</label><input type="number" data-card="width" value="{{block.width}}" min="20" max="1920"><span>x</span><input type="number" data-card="height" value="{{block.height}}" min="20" max="1080">
-      <label>{{localize "SHOWRUNNER.Card.Grid"}}</label><input type="number" name="grid" value="{{grid}}" min="1" max="100">
-      <button type="button" data-action="tryBars"><i class="fa-solid fa-heart-pulse"></i> {{localize "SHOWRUNNER.Pieces.TryBars"}}</button>
-    </div>
-    {{#if actors.length}}
-    <div class="sr-tools">
-      <label>{{localize "SHOWRUNNER.Card.Character"}}</label><select name="actorId">{{selectOptions actors selected=actorId valueAttr="value" labelAttr="label"}}</select>
-      <label class="checkbox" data-tooltip="{{localize "SHOWRUNNER.Card.OnlyHint"}}"><input type="checkbox" name="only" {{checked only}}> {{localize "SHOWRUNNER.Card.Only" name=name}}</label>
-      {{#if own}}{{#if only}}<button type="button" data-action="reset"><i class="fa-solid fa-arrows-rotate"></i> {{localize "SHOWRUNNER.Card.Reset"}}</button>{{/if}}{{/if}}
-    </div>
-    {{#if own}}{{#unless only}}<p class="sr-notice">{{localize "SHOWRUNNER.Card.Own" name=name}}</p>{{/unless}}{{/if}}
-    {{else}}<p class="sr-notice">{{localize "SHOWRUNNER.Card.NoCharacter"}}</p>{{/if}}
-    <div class="sr-tools">
-      <label>{{localize "SHOWRUNNER.Card.View"}}</label><select name="state">{{selectOptions states selected=state valueAttr="value" labelAttr="label"}}</select>
-      {{#if strip}}<label data-tooltip="{{localize "SHOWRUNNER.Card.SlotHint"}}">{{localize "SHOWRUNNER.Card.Slot" name=name}}</label><input type="number" name="slot" value="{{slot}}" min="1" max="20">{{/if}}
-      <label>{{localize "SHOWRUNNER.Card.DownGray"}}</label><input type="number" data-block="downGray" value="{{block.downGray}}" min="0" max="100">
-      <label>{{localize "SHOWRUNNER.Card.DownDark"}}</label><input type="number" data-block="downDark" value="{{block.downDark}}" min="0" max="90">
-    </div>
     <div class="sr-stage"><div class="sr-stage-card"></div></div>
     <p class="hint">{{localize "SHOWRUNNER.Card.Snap"}}</p>
   </section>
 
   <aside class="sr-right">
     {{#if selected}}
-    <fieldset>
-      <legend>{{localize "SHOWRUNNER.Card.Place"}}</legend>
-      <div class="sr-place-numbers">
-        <label>{{localize "SHOWRUNNER.Card.X"}}<input type="number" name="x" value="{{selected.x}}" data-save></label>
-        <label>{{localize "SHOWRUNNER.Card.Y"}}<input type="number" name="y" value="{{selected.y}}" data-save></label>
-        <label>{{localize "SHOWRUNNER.Card.Width"}}<input type="number" name="width" value="{{selected.width}}" min="4" data-save></label>
-        <label>{{localize "SHOWRUNNER.Card.Height"}}<input type="number" name="height" value="{{selected.height}}" min="4" data-save></label>
-      </div>
+    <div class="sr-title"><h3>{{title}}</h3>
+      <button type="button" class="icon fa-solid fa-clone" data-action="duplicate" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Duplicate"}}"></button>
+      <button type="button" class="icon fa-solid fa-trash" data-action="remove" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Delete"}}"></button></div>
+    {{> "modules/showrunner/templates/seg.hbs" name="side" options=sides value=side}}
+    {{#if placing}}
+    <div class="sr-place-numbers sr-two">
+      <label>{{localize "SHOWRUNNER.Card.X"}}<input type="number" name="x" value="{{selected.x}}" data-save></label>
+      <label>{{localize "SHOWRUNNER.Card.Y"}}<input type="number" name="y" value="{{selected.y}}" data-save></label>
+      <label>{{localize "SHOWRUNNER.Card.Width"}}<input type="number" name="width" value="{{selected.width}}" min="4" data-save></label>
+      <label>{{localize "SHOWRUNNER.Card.Height"}}<input type="number" name="height" value="{{selected.height}}" min="4" data-save></label>
+    </div>
+    <div class="sr-group"><h4>{{localize "SHOWRUNNER.Card.Align"}}</h4>
       <div class="sr-tools">
         <button type="button" class="icon fa-solid fa-align-left" data-action="align" data-to="left" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.AlignLeft"}}"></button>
         <button type="button" class="icon fa-solid fa-align-center" data-action="align" data-to="center" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.AlignCenter"}}"></button>
@@ -66,22 +70,19 @@
         <button type="button" class="icon fa-solid fa-arrow-up-to-line" data-action="align" data-to="top" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.AlignTop"}}"></button>
         <button type="button" class="icon fa-solid fa-arrows-up-down" data-action="align" data-to="middle" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.AlignMiddle"}}"></button>
         <button type="button" class="icon fa-solid fa-arrow-down-to-line" data-action="align" data-to="bottom" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.AlignBottom"}}"></button>
-        <button type="button" class="icon fa-solid fa-expand" data-action="align" data-to="fill" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Fill"}}"></button>
-        <button type="button" class="icon fa-solid fa-bring-forward" data-action="forward" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Up"}}"></button>
-        <button type="button" class="icon fa-solid fa-send-backward" data-action="backward" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Down"}}"></button>
-        <button type="button" class="icon fa-solid fa-clone" data-action="duplicate" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Duplicate"}}"></button>
-        <button type="button" class="icon fa-solid fa-trash" data-action="remove" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Delete"}}"></button>
       </div>
-      <div class="form-group"><label>{{localize "SHOWRUNNER.Card.WhenLabel"}}</label><div class="form-fields"><select name="when" data-save>{{selectOptions whens selected=selected.when valueAttr="value" labelAttr="label"}}</select></div></div>
-      {{#if isImage}}
+      <button type="button" data-action="align" data-to="fill"><i class="fa-solid fa-expand"></i> {{localize "SHOWRUNNER.Card.Fill"}}</button></div>
+    <div class="sr-group"><h4>{{localize "SHOWRUNNER.Card.WhenLabel"}}</h4><select name="when" data-save aria-label="{{localize "SHOWRUNNER.Card.WhenLabel"}}">{{selectOptions whens selected=selected.when valueAttr="value" labelAttr="label"}}</select></div>
+    {{else}}
+    {{#if isImage}}<div class="sr-group"><h4>{{localize "SHOWRUNNER.Card.Image"}}</h4>
       <file-picker name="image" type="image" value="{{selected.image}}" data-save></file-picker>
       <div class="form-group"><label>{{localize "SHOWRUNNER.Card.Slices"}}</label><div class="form-fields"><input type="number" name="slices" value="{{selected.slices}}" min="1" max="20" data-save></div></div>
-      <p class="hint">{{localize "SHOWRUNNER.Card.SlicesHint"}}</p>
-      {{/if}}
-      {{#if canLabel}}<div class="form-group"><label>{{localize "SHOWRUNNER.Card.Label"}}</label><div class="form-fields"><input type="text" name="text" value="{{selected.text}}" data-save></div></div>{{/if}}
-      {{#if isText}}<input type="text" name="text" value="{{selected.text}}" data-save>{{/if}}
-    </fieldset>
-    <fieldset class="sr-look"><legend>{{localize "SHOWRUNNER.Block.Look"}}</legend>{{> "modules/showrunner/templates/look.hbs" look}}</fieldset>
+      {{#if strip}}<div class="form-group"><label data-tooltip="{{localize "SHOWRUNNER.Card.SlotHint"}}">{{localize "SHOWRUNNER.Card.Slot" name=name}}</label><div class="form-fields"><input type="number" name="slot" value="{{slot}}" min="1" max="20"></div></div>{{/if}}
+      <p class="hint">{{localize "SHOWRUNNER.Card.SlicesHint"}}</p></div>{{/if}}
+    {{#if isText}}<div class="sr-group"><h4>{{localize "SHOWRUNNER.Block.Text"}}</h4><input type="text" name="text" value="{{selected.text}}" data-save aria-label="{{localize "SHOWRUNNER.Block.Text"}}"></div>{{/if}}
+    <div class="sr-look">{{#with look}}{{> "modules/showrunner/templates/look.hbs"}}{{/with}}
+    {{#if canLabel}}<div class="form-group"><label>{{localize "SHOWRUNNER.Card.Label"}}</label><div class="form-fields"><input type="text" name="text" value="{{selected.text}}" data-save></div></div>{{/if}}</div>
+    {{/if}}
     {{else}}<p class="hint">{{localize "SHOWRUNNER.Card.Pick"}}</p>{{/if}}
   </aside>
 </section>

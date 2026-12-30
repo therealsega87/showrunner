@@ -1,7 +1,6 @@
 {
   "SHOWRUNNER": {
     "Open": "Showrunner",
-    "Hint": "Choose the overlays OBS shows and get their crops.",
     "Copied": "Copied: {text}",
     "Kind": {
       "data": "Character Stats",
@@ -19,13 +18,11 @@
     "Pieces": {
       "Title": "Showrunner",
       "Overlays": "Overlays",
-      "OpenOverlays": "Open Overlays",
       "Add": "Add Overlay",
-      "Mine": "Overlays",
       "None": "No overlays yet.",
       "Empty": "Nothing on air yet. Add only the overlays you want.",
       "Start": "Add an overlay to begin.",
-      "PageHint": "Overlay page, as OBS sees it. Adding or removing an overlay never moves the others.",
+      "PageHint": "This is the page OBS reads, not your scene: you place the overlays in OBS. Adding or removing one never moves the others.",
       "Moved": "No room for the new size. Moved: {names}. Update their crop in OBS.",
       "Resized": "New size: {names}. Update their crop in OBS.",
       "Reused": "The page is nearly full, so {names} took the place of a removed overlay. Delete old crops in OBS.",
@@ -33,47 +30,55 @@
       "Delete": "Delete Overlay",
       "DeleteText": "Delete \"{name}\"? Its crops in OBS will be empty.",
       "CopyLink": "Copy Overlay URL",
-      "Refresh": "Refresh Overlays",
+      "Refresh": "Refresh",
       "Free": "Free Unused Space",
       "FreeText": "Give back the space kept for removed overlays? Do it after deleting their old crops in OBS, or those crops may show something else.",
       "TryBars": "Try Live Effects",
       "MakeCard": "Turn into a Card",
       "MakeCardText": "Turn \"{name}\" into a card? You can then place every element freely. It keeps its place and size, so its crops in OBS stay right.",
       "Unlinked": "These tokens are not linked to their character, so damage on the token does not reach the overlays: {names}. Turn on Link Actor Data in the token.",
-      "CloseUp": "Look closely at the chosen overlay",
-      "WholePage": "Show the whole page"
+      "CloseUp": "Selected Overlay",
+      "WholePage": "Whole Page",
+      "AddOne": "Add",
+      "AddHint": "What is about characters is made for the whole party. You can change that afterwards.",
+      "NotSent": "Not in OBS yet, or changed after the last send",
+      "More": "More",
+      "CannotGoBack": "The overlays were changed elsewhere in the meantime, so there is no way back.",
+      "RefreshHint": "Reads the avatars again and updates the overlays that are not live.",
+      "LookClosely": "Look Closely"
     },
     "Game": {
-      "Title": "Game View",
-      "Hidden": "Foundry interface hidden.",
-      "Shown": "Foundry interface visible.",
       "Copy": "Copy Game URL",
-      "Panels": "Panels of Other Modules",
-      "PanelsHint": "Seen on the observer's page. Tick what must not go on stream."
+      "PanelsHint": "Panels of other modules seen on the page of the OBS user. Tick what must not go on stream.",
+      "HideTitle": "Hide on Stream",
+      "Interface": "Foundry interface",
+      "InterfaceHint": "The map, the dice and the full-screen effects stay visible.",
+      "Css": "Other elements (CSS)",
+      "InUse": "in use",
+      "CssHint": "CSS selectors, for what is not in the list above."
     },
     "Avatar": {
       "Title": "Avatar Images",
       "Folder": "Folder",
       "Missing": "sheet portrait",
       "NoFolder": "Folder not found.",
-      "Hint": "Name each image after its character plus _obs. New files are found when you click Refresh Overlays."
+      "Hint": "Name each image after its character plus _obs. New files are found when you click Refresh."
     },
     "Crop": {
-      "Piece": "OBS Crop",
+      "Piece": "Overlay",
       "Left": "Left",
       "Top": "Top",
       "Right": "Right",
       "Bottom": "Bottom",
-      "Copy": "Copy Crops",
       "CopyAll": "Copy All Crops",
-      "Hint": "Only needed for the manual way, with the script in OBS."
+      "Hint": "Only if you do not use Send to OBS. The crops are for the script in OBS."
     },
     "Block": {
       "General": "Overlay",
       "Name": "Name",
       "Size": "Size (px)",
       "Live": "Live Updates",
-      "LiveHint": "When off, it changes only with Refresh Overlays.",
+      "LiveHint": "When off, it changes only with Refresh.",
       "Actors": "Characters",
       "NoActors": "No characters in this world.",
       "Fields": "Displayed Stats",
@@ -83,19 +88,18 @@
       "AddPath": "Add",
       "Up": "Move up",
       "Remove": "Remove",
-      "Messages": "Chat Log",
-      "HowMany": "Messages Shown",
-      "RollsOnly": "Rolls Only",
+      "HowMany": "Show the Last",
       "Secrets": "Whispers and secret rolls are never shown.",
       "Text": "Text",
-      "Look": "Style",
       "Columns": "Columns",
       "Labels": "Stat Labels",
       "Box": "Background",
       "Align": "Alignment",
       "Font": "Font",
       "FontSize": "Font Size",
-      "Color": "Text Color"
+      "Color": "Text Color",
+      "Party": "Add whole party",
+      "Path": "Any data of the sheet"
     },
     "Labels": {
       "none": "Hidden",
@@ -160,43 +164,30 @@
       "AC": "AC",
       "DC": "DC"
     },
-    "OpenSettings": "Open Settings",
     "Settings": {
       "Observer": {
         "Name": "Observer User",
         "Hint": "The user OBS logs in with. It must be a player, not a GM, and needs Observer permission on the characters.",
         "None": "None"
-      },
-      "HideInterface": {
-        "Name": "Hide Foundry Interface",
-        "Hint": "On the observer's page only: map, dice and full-screen effects stay visible."
-      },
-      "AlsoHide": {
-        "Name": "Also Hide",
-        "Hint": "Optional CSS selectors for what other modules leave on the observer's page, for example #combat-dock."
       }
     },
     "Camera": {
-      "Title": "Game Camera",
-      "Open": "Open Game Camera",
-      "Hint": "Choose what the observer's map follows.",
+      "Title": "Camera",
+      "Open": "Open Camera",
       "Observer": "Observer:",
       "Online": "online",
       "Offline": "offline",
-      "NoObserver": "Choose the Observer User in the module settings.",
-      "Subject": "Subject",
       "FollowLabel": "Follow",
       "Follow": {
-        "off": "Off (manual camera)",
-        "tokens": "Chosen tokens",
+        "off": "Off",
+        "tokens": "Tokens",
         "party": "Party",
-        "turn": "Active turn"
+        "turn": "Turn"
       },
       "NoTokens": "No tokens on this scene.",
       "Hidden": "Hidden: the camera ignores it",
       "Safe": "The camera never moves to a token the observer cannot see.",
       "MovementTitle": "Movement",
-      "MovementLabel": "Style",
       "Movement": {
         "smooth": "Smooth, always centered",
         "area": "Smooth, when it leaves the middle",
@@ -204,7 +195,6 @@
       },
       "Speed": "Speed",
       "Area": "Middle Area (%)",
-      "FramingTitle": "Framing",
       "FramingLabel": "Zoom Mode",
       "Framing": {
         "fixed": "Fixed zoom",
@@ -214,8 +204,8 @@
       "Closest": "Closest Zoom (%)",
       "MyZoom": "Use My Current Zoom",
       "Margin": "Space Around (squares)",
-      "OffsetX": "Horizontal Position (%)",
-      "OffsetY": "Vertical Position (%)",
+      "OffsetX": "Left or Right (%)",
+      "OffsetY": "Up or Down (%)",
       "OffsetHint": "Moves the subject away from the center, for example to leave room for your overlays.",
       "Menu": {
         "Only": "Follow Only This Token",
@@ -226,19 +216,17 @@
         "Stop": "Stop Camera",
         "Open": "Camera Options"
       },
-      "Blind": "The observer has no permission on:"
+      "More": "Speed, zoom and position"
     },
     "Obs": {
-      "Title": "OBS Connection",
       "Send": "Send to OBS",
-      "Hint": "Creates and crops every overlay in OBS. Send again after a change: what you moved or resized in OBS stays as it is.",
       "Step1": "In OBS open Tools > WebSocket Server Settings and tick Enable WebSocket server.",
       "Step2": "Click Show Connect Info, copy the password and paste it below.",
       "Connection": "Connection",
       "Address": "Address",
       "Password": "Password",
       "PasswordHint": "Saved only in this browser. If OBS runs on this computer, keep the address as it is.",
-      "Connect": "Connect",
+      "Connect": "Test Connection",
       "Target": "Destination",
       "Scene": "Scene",
       "NewScene": "{name} (new scene)",
@@ -254,15 +242,19 @@
         "other": "OBS could not finish: {text}"
       },
       "Elsewhere": "The Foundry source in OBS opens {there}, but this Foundry is at {here}. If they are two different games, change the address in OBS.",
-      "Unsent": "Overlays not yet updated in OBS: {count}.",
-      "UnsentHint": "You moved, resized, added or removed something after the last Send to OBS. Send again to match."
+      "Unsent": "Overlays to send: {count}",
+      "How": "How to turn on the server in OBS",
+      "Worked": "worked {time}",
+      "LastScene": "Scene \"{scene}\". Test the connection to choose another one.",
+      "ConnectFirst": "Test the connection to choose the scene.",
+      "Manual": "Set up OBS by hand",
+      "UpToDate": "OBS is up to date",
+      "LastSent": "Scene \"{scene}\", last sent {time}",
+      "NeverSent": "Never sent to OBS"
     },
     "Images": {
       "Title": "Shared Images",
-      "Open": "Open Shared Images",
-      "Hint": "Choose where the images you show to the players appear on the observer's page.",
       "On": "Show on stream the images shown to the players",
-      "Place": "Position",
       "PlaceHint": "In pixels, on a 1920 x 1080 page. Drag the box to move it and its corner to resize it. The image keeps its proportions inside it.",
       "X": "Left (X)",
       "Y": "Top (Y)",
@@ -270,7 +262,7 @@
       "Height": "Height",
       "Caption": "Show title and caption",
       "WithWindow": "Hide it when I close my image window",
-      "Seconds": "Hide after (seconds, 0 = never)",
+      "Seconds": "Hide After (seconds, 0: never)",
       "Test": "Test on Stream",
       "Hide": "Hide Now",
       "NoObserver": "The observer is not connected."
@@ -284,51 +276,60 @@
       "cover": "Fill, cut the edges",
       "contain": "Show it whole"
     },
-    "Bar": {
-      "solid": "Solid",
-      "gradient": "Glossy",
-      "segments": "Segments",
-      "vertical": "Vertical",
-      "ring": "Ring"
-    },
     "Temp": {
-      "over": "On top of the bar",
-      "above": "Above the bar",
-      "none": "Hidden"
+      "above": "Strip",
+      "over": "On the bar",
+      "none": "No"
     },
     "Look": {
       "Shadow": "Text Shadow",
-      "Fit": "Picture",
+      "Fit": "Fit",
       "Box": "Box and Border",
       "Fill": "Fill Color",
       "Opacity": "Opacity (%)",
       "Border": "Border (px)",
-      "BorderColor": "Border Color",
       "Radius": "Round Corners (px)",
-      "Bars": "HP Bar",
-      "Bar": "Bar Style",
-      "BarSize": "Thickness (px, 0 = auto)",
-      "Segments": "Segments",
-      "BarHigh": "Above Half",
-      "BarMiddle": "Half or Less",
-      "BarLow": "A Quarter or Less",
+      "BarSize": "Thickness (px)",
+      "Segments": "How Many",
+      "BarHigh": "Healthy",
+      "BarMiddle": "Hurt, Below %",
+      "BarLow": "Low, Below %",
       "BarBack": "Empty Part",
       "Temp": "Temporary HP",
-      "TempColor": "Temporary HP Color",
-      "Numbers": "Show the numbers",
+      "Numbers": "Numbers",
       "Trail": "Show lost HP for a moment",
       "TurnFill": "Acting Row",
       "TurnColor": "Acting Row Text",
       "TurnGap": "Space Between (px)",
-      "Weight": "Weight (400 normal, 700 bold)",
+      "Weight": "Weight",
       "LabelSize": "Label Size (%)",
-      "Focus": "Picture Position",
-      "TurnEdge": "Bar Above and Below (px)",
-      "TurnEdgeColor": "Bar Color"
+      "Focus": "Position",
+      "TurnEdge": "Bands Above and Below",
+      "StartFrom": "Start From",
+      "Shape": "Shape",
+      "Finish": "Finish",
+      "FillFrom": "Fills From",
+      "Notches": "Notches",
+      "WholeNotches": "Only whole notches",
+      "Colors": "Colors",
+      "Color": "Color",
+      "NeverHint": "Percent of the hit points. 0: never.",
+      "Position": "Position",
+      "Changes": "When HP Change",
+      "TrailColor": "Lost HP",
+      "Heal": "Show healing for a moment",
+      "HealColor": "Healed HP",
+      "Pulse": "Slow pulse when low",
+      "BarSizes": "Thickness and inner space",
+      "BarInset": "Inner Space (px)",
+      "BarSizesHint": "Thickness 0: it follows the text, or fills its element on a card. The inner space is between the bar and its border.",
+      "Text": "Text",
+      "Picture": "Picture",
+      "Turns": "Turn Order",
+      "BorderColor": "Border Color"
     },
     "Chat": {
-      "Title": "Message Style",
-      "Hint": "These are Foundry's own messages. Start from a style, then change any part.",
+      "Hint": "These are Foundry's own messages.",
       "Custom": "Customize every part",
       "Sample": "Show sample messages",
       "SampleHint": "Only here in the preview.",
@@ -357,24 +358,28 @@
         "glass": "Glass"
       },
       "Sides": "Border Sides",
-      "Formula": "Show the roll formula"
+      "Formula": "Show the roll formula",
+      "All": "All",
+      "None": "None",
+      "List": {
+        "rolls": "Rolls",
+        "notes": "Messages"
+      }
     },
     "Card": {
       "Title": "Card Editor",
       "Edit": "Open Card Editor",
-      "Elements": "Elements",
       "None": "The card is empty. Add an element.",
       "Text": "Fixed Text",
       "Box": "Plain Box",
       "Add": "Add Element",
-      "Character": "Shown Character",
+      "Character": "Shown character",
       "NoCharacter": "Choose at least one character for this card.",
-      "Only": "Only for {name}",
+      "Only": "Change only {name}",
       "OnlyHint": "Places and sizes change for this character alone.",
-      "Own": "{name} has its own layout. Turn on \"Only for\" to see and change it.",
+      "Own": "{name} has its own layout. Turn on \"Change only\" to see and change it.",
       "Reset": "Back to the Common Layout",
       "Size": "Card Size",
-      "Place": "Place and Size",
       "X": "X",
       "Y": "Y",
       "Width": "W",
@@ -385,8 +390,6 @@
       "Redo": "Redo",
       "Duplicate": "Duplicate",
       "Delete": "Delete element",
-      "Up": "Bring forward",
-      "Down": "Send backward",
       "Hide": "Show or hide for this character",
       "AlignLeft": "Align left",
       "AlignCenter": "Center horizontally",
@@ -394,7 +397,7 @@
       "AlignTop": "Align top",
       "AlignMiddle": "Center vertically",
       "AlignBottom": "Align bottom",
-      "Fill": "Fill the card",
+      "Fill": "Fill the Card",
       "Gone": "This card no longer exists.",
       "Pick": "Click an element to move it, resize it and change its style.",
       "Image": "Picture",
@@ -416,13 +419,15 @@
       "SlotHint": "Which part of a strip picture this character shows, from the left.",
       "Slices": "Cards in the Picture",
       "SlicesHint": "1: the whole picture on every card. More: the picture is a strip, and each character shows its own part.",
-      "DownGray": "Down: Gray (%)",
-      "DownDark": "Darker (%)",
-      "Label": "Another Label"
+      "DownGray": "Gray at 0 HP (%)",
+      "DownDark": "Darker at 0 HP (%)",
+      "Label": "Another Label",
+      "Whole": "Card",
+      "Align": "Align to the Card",
+      "Layers": "Drag to change what is in front, or use Page Up and Page Down.",
+      "Back": "Back to the elements"
     },
     "Share": {
-      "Title": "Import and Export",
-      "ExportAll": "Export All Overlays",
       "ExportOne": "Export Overlay",
       "Import": "Import Overlays",
       "File": "File",
@@ -436,7 +441,9 @@
         "file": "This is not a Showrunner file.",
         "newer": "This file was made with a newer version of Showrunner.",
         "empty": "There are no overlays in this file."
-      }
+      },
+      "ImportShort": "Import",
+      "ExportShort": "Export All"
     },
     "Focus": {
       "top": "Top",
@@ -453,6 +460,123 @@
       "left": "Left",
       "center": "Center",
       "right": "Right"
+    },
+    "OwnWindow": "Own window",
+    "Tab": {
+      "overlays": "Overlays",
+      "game": "Game View",
+      "obs": "OBS"
+    },
+    "Side": {
+      "content": "Content",
+      "style": "Style",
+      "position": "Position"
+    },
+    "Menu": {
+      "setup": {
+        "Name": "Setup",
+        "Label": "Open Setup",
+        "Hint": "Checks the OBS user, its permissions, the avatars and the connection, one by one."
+      },
+      "overlays": {
+        "Name": "Overlays",
+        "Label": "Open Overlays",
+        "Hint": "What OBS shows over the map."
+      },
+      "game": {
+        "Name": "Game View",
+        "Label": "Open Game View",
+        "Hint": "What the OBS user sees: hidden panels, camera and shared images."
+      },
+      "obs": {
+        "Name": "OBS",
+        "Label": "Open OBS",
+        "Hint": "Address, password, scene and the manual way."
+      }
+    },
+    "Setup": {
+      "Title": "Showrunner Setup",
+      "Open": "Open Setup",
+      "Ready": "{count} of {total} ready",
+      "Hint": "Checked again every time something changes.",
+      "Alone": "Open this window by itself when something is missing",
+      "NoObserver": "No user is chosen for OBS yet.",
+      "Observer": "OBS logs in as \"{name}\".",
+      "Choose": "Choose",
+      "Change": "Change",
+      "Permissions": "Permissions",
+      "First": "Choose the user first.",
+      "Seen": "The OBS user can see every character of the party.",
+      "Blind": "The OBS user cannot see: {names}. The camera skips them.",
+      "Permit": "Give Permission",
+      "PermitText": "Give {user} the Observer permission on {names}? That user will be able to open their sheets. No other permission changes.",
+      "Avatars": "{count} of {total} found in {folder}. The others show the portrait of the sheet.",
+      "Obs": "OBS Connection",
+      "NoObs": "Never connected from this browser.",
+      "Go": "Open Overlays"
+    },
+    "About": {
+      "card": "Portrait, name, HP and more, placed freely.",
+      "hpBar": "Only the bar.",
+      "avatar": "Only the picture.",
+      "ac": "Only the number.",
+      "data": "Any stats, in a simple list.",
+      "chat": "Rolls, messages or both.",
+      "turns": "The fight, with its groups.",
+      "text": "A title, a name, a note."
+    },
+    "Show": {
+      "attack": "Attacks",
+      "damage": "Damage and healing",
+      "save": "Saving throws",
+      "check": "Checks",
+      "initiative": "Initiative",
+      "otherRoll": "Other rolls",
+      "hitPoints": "Hit Dice and hit points",
+      "card": "Cards without a roll",
+      "text": "Written messages"
+    },
+    "ShowHint": {
+      "hitPoints": "Tells the viewers how tough a monster is.",
+      "card": "Spells, items, rests."
+    },
+    "Shape": {
+      "bar": "Bar",
+      "vertical": "Vertical",
+      "ring": "Ring"
+    },
+    "Finish": {
+      "flat": "Flat",
+      "glossy": "Glossy",
+      "fade": "Fade"
+    },
+    "FillFrom": {
+      "left": "Left",
+      "right": "Right"
+    },
+    "BarText": {
+      "none": "No",
+      "value": "70",
+      "full": "70/156",
+      "percent": "45%"
+    },
+    "BarTextAlign": {
+      "left": "Left",
+      "center": "Center",
+      "right": "Right"
+    },
+    "BarLooks": {
+      "clean": "Clean",
+      "glossy": "Glossy",
+      "notches": "Notches",
+      "ghost": "Ghost"
+    },
+    "Weight": {
+      "light": "Light",
+      "normal": "Normal",
+      "semibold": "Semibold",
+      "bold": "Bold",
+      "black": "Black"
     }
   }
 }

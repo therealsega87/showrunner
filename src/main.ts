@@ -1,6 +1,8 @@
-import { addTokenMenu, openCamera, registerCameraMenu } from './apps/camera.js';
-import { openImages, registerImagesMenu } from './apps/images.js';
-import { openPieces, registerMenu } from './apps/pieces.js';
+import { addTokenMenu, openCamera } from './apps/camera.js';
+import { openImages } from './apps/images.js';
+import { openMain } from './apps/main-window.js';
+import { registerMenus } from './apps/menus.js';
+import { openSetup, remindSetup } from './apps/setup.js';
 import { scanAvatars } from './avatar.js';
 import { startCamera } from './camera.js';
 import { keepOwnPage } from './obs-page.js';
@@ -13,11 +15,9 @@ import { isOurPage, startStreamPage } from './stream-page.js';
 export function init(): void {
   registerStore();
   keepOwnPage();
-  registerMenu();
-  registerCameraMenu();
-  registerImagesMenu();
+  registerMenus();
   const module = game.modules?.get(MODULE_ID);
-  if (module) module.api = { openPieces, openCamera, openImages, readLayout };
+  if (module) module.api = { openPieces: openMain, openSetup, openCamera, openImages, readLayout };
 }
 
 /** Foundry never fires "ready" on /stream, only "streamReady". */
@@ -43,6 +43,7 @@ export async function ready(): Promise<void> {
   try {
     await moveOldSettings();
     await scanAvatars();
+    if (game.view === 'game') remindSetup();
   } catch (error) {
     console.error('Showrunner | Could not finish starting', error);
   }
@@ -57,7 +58,7 @@ Hooks.on('getSceneControlButtons', (controls: any) => {
   if (!game.user?.isGM || !controls.tokens?.tools) return;
   controls.tokens.tools.showrunner = {
     name: 'showrunner', title: 'SHOWRUNNER.Open', icon: 'fa-solid fa-clapperboard', order: 90, button: true, visible: true,
-    onChange: () => void openPieces(),
+    onChange: () => void openMain(),
   };
   controls.tokens.tools.showrunnerCamera = {
     name: 'showrunnerCamera', title: 'SHOWRUNNER.Camera.Open', icon: 'fa-solid fa-video', order: 91, button: true, visible: true,

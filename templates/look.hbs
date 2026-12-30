@@ -1,49 +1,39 @@
+{{#if show.bar}}{{> "modules/showrunner/templates/bar.hbs"}}{{/if}}
 {{#if show.grid}}
-<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Columns"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.columns" value="{{style.columns}}" min="1" max="12" data-save></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Columns"}}</label><div class="form-fields"><input type="number" name="style.columns" value="{{style.columns}}" min="1" max="12" data-save></div></div>
 {{/if}}
 {{#if show.text}}
-<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Labels"}}</label><div class="form-fields"><select name="{{prefix}}.labels" data-save>{{selectOptions choices.labels selected=style.labels valueAttr="value" labelAttr="label"}}</select></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Align"}}</label><div class="form-fields"><select name="{{prefix}}.align" data-save>{{selectOptions choices.align selected=style.align valueAttr="value" labelAttr="label"}}</select></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Font"}}</label><div class="form-fields"><select name="{{prefix}}.font" data-save>{{selectOptions choices.font selected=style.font valueAttr="value" labelAttr="label"}}</select></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Block.FontSize"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.size" value="{{style.size}}" min="8" max="400" data-save></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Color"}}</label><div class="form-fields"><color-picker name="{{prefix}}.color" value="{{style.color}}" data-save></color-picker></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Shadow"}}</label><div class="form-fields"><select name="{{prefix}}.shadow" data-save>{{selectOptions choices.shadow selected=style.shadow valueAttr="value" labelAttr="label"}}</select></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Weight"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.weight" value="{{style.weight}}" min="100" max="900" data-save></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.LabelSize"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.labelSize" value="{{style.labelSize}}" min="20" max="200" data-save></div></div>
+<div class="sr-group">{{#if show.title}}<h4>{{localize "SHOWRUNNER.Look.Text"}}</h4>{{/if}}
+{{#if show.labels}}<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Labels"}}</label><div class="form-fields"><select name="style.labels" data-save>{{selectOptions choices.labels selected=style.labels valueAttr="value" labelAttr="label"}}</select></div></div>{{/if}}
+<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Align"}}</label><div class="form-fields">{{> "modules/showrunner/templates/seg.hbs" name="style.align" options=choices.align value=style.align save=true}}</div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Font"}}</label><div class="form-fields"><select name="style.font" data-save>{{selectOptions choices.font selected=style.font valueAttr="value" labelAttr="label"}}</select></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Block.FontSize"}}</label><div class="form-fields"><input type="number" name="style.size" value="{{style.size}}" min="8" max="400" data-save></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Weight"}}</label><div class="form-fields"><select name="style.weight" data-save>{{selectOptions weights selected=style.weight valueAttr="value" labelAttr="label"}}</select></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Color"}}</label><div class="form-fields"><color-picker name="style.color" value="{{style.color}}" data-save></color-picker></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Shadow"}}</label><div class="form-fields"><select name="style.shadow" data-save>{{selectOptions choices.shadow selected=style.shadow valueAttr="value" labelAttr="label"}}</select></div></div>
+{{#if show.labels}}{{#unless (eq style.labels "none")}}<div class="form-group"><label>{{localize "SHOWRUNNER.Look.LabelSize"}}</label><div class="form-fields"><input type="number" name="style.labelSize" value="{{style.labelSize}}" min="20" max="200" data-save></div></div>{{/unless}}{{/if}}
+</div>
 {{/if}}
 {{#if show.image}}
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Fit"}}</label><div class="form-fields"><select name="{{prefix}}.fit" data-save>{{selectOptions choices.fit selected=style.fit valueAttr="value" labelAttr="label"}}</select></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Focus"}}</label><div class="form-fields"><select name="{{prefix}}.focus" data-save>{{selectOptions choices.focus selected=style.focus valueAttr="value" labelAttr="label"}}</select></div></div>
+<div class="sr-group"><h4>{{localize "SHOWRUNNER.Look.Picture"}}</h4>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Fit"}}</label><div class="form-fields"><select name="style.fit" data-save>{{selectOptions choices.fit selected=style.fit valueAttr="value" labelAttr="label"}}</select></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Focus"}}</label><div class="form-fields">{{> "modules/showrunner/templates/seg.hbs" name="style.focus" options=choices.focus value=style.focus save=true}}</div></div>
+</div>
+{{/if}}
+{{#if show.turns}}
+<div class="sr-group"><h4>{{localize "SHOWRUNNER.Look.Turns"}}</h4>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnFill"}}</label><div class="form-fields"><color-picker name="style.turnFill" value="{{style.turnFill}}" data-save></color-picker></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnColor"}}</label><div class="form-fields"><color-picker name="style.turnColor" value="{{style.turnColor}}" data-save></color-picker></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnGap"}}</label><div class="form-fields"><input type="number" name="style.turnGap" value="{{style.turnGap}}" min="0" max="100" data-save></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnEdge"}}</label><div class="form-fields"><input type="number" class="sr-short" name="style.turnEdge" value="{{style.turnEdge}}" min="0" max="100" data-save><color-picker name="style.turnEdgeColor" value="{{style.turnEdgeColor}}" data-save></color-picker></div></div>
+</div>
 {{/if}}
 {{#if show.box}}
 <details data-keep="box"><summary>{{localize "SHOWRUNNER.Look.Box"}}</summary>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Box"}}</label><div class="form-fields"><select name="{{prefix}}.box" data-save>{{selectOptions choices.box selected=style.box valueAttr="value" labelAttr="label"}}</select></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Fill"}}</label><div class="form-fields"><color-picker name="{{prefix}}.fill" value="{{style.fill}}" data-save></color-picker></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Opacity"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.opacity" value="{{style.opacity}}" min="0" max="100" data-save></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Border"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.border" value="{{style.border}}" min="0" max="40" data-save></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.BorderColor"}}</label><div class="form-fields"><color-picker name="{{prefix}}.borderColor" value="{{style.borderColor}}" data-save></color-picker></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Radius"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.radius" value="{{style.radius}}" min="0" max="1000" data-save></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Block.Box"}}</label><div class="form-fields"><select name="style.box" data-save>{{selectOptions choices.box selected=style.box valueAttr="value" labelAttr="label"}}</select></div></div>
+{{#if (eq style.box "custom")}}<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Fill"}}</label><div class="form-fields"><color-picker name="style.fill" value="{{style.fill}}" data-save></color-picker></div></div>{{/if}}
+{{#unless (eq style.box "none")}}<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Opacity"}}</label><div class="form-fields"><input type="number" name="style.opacity" value="{{style.opacity}}" min="0" max="100" data-save></div></div>{{/unless}}
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Border"}}</label><div class="form-fields"><input type="number" class="sr-short" name="style.border" value="{{style.border}}" min="0" max="40" data-save><color-picker name="style.borderColor" value="{{style.borderColor}}" data-save></color-picker></div></div>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Radius"}}</label><div class="form-fields"><input type="number" name="style.radius" value="{{style.radius}}" min="0" max="1000" data-save></div></div>
 </details>
-{{/if}}
-{{#if show.bar}}
-<details data-keep="bar"><summary>{{localize "SHOWRUNNER.Look.Bars"}}</summary>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Bar"}}</label><div class="form-fields"><select name="{{prefix}}.bar" data-save>{{selectOptions choices.bar selected=style.bar valueAttr="value" labelAttr="label"}}</select></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.BarSize"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.barSize" value="{{style.barSize}}" min="0" max="400" data-save></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Segments"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.segments" value="{{style.segments}}" min="2" max="50" data-save></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.BarHigh"}}</label><div class="form-fields"><color-picker name="{{prefix}}.barHigh" value="{{style.barHigh}}" data-save></color-picker></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.BarMiddle"}}</label><div class="form-fields"><color-picker name="{{prefix}}.barMiddle" value="{{style.barMiddle}}" data-save></color-picker></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.BarLow"}}</label><div class="form-fields"><color-picker name="{{prefix}}.barLow" value="{{style.barLow}}" data-save></color-picker></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.BarBack"}}</label><div class="form-fields"><color-picker name="{{prefix}}.barBack" value="{{style.barBack}}" data-save></color-picker></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.Temp"}}</label><div class="form-fields"><select name="{{prefix}}.temp" data-save>{{selectOptions choices.temp selected=style.temp valueAttr="value" labelAttr="label"}}</select></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TempColor"}}</label><div class="form-fields"><color-picker name="{{prefix}}.tempColor" value="{{style.tempColor}}" data-save></color-picker></div></div>
-<label class="checkbox"><input type="checkbox" name="{{prefix}}.numbers" {{checked style.numbers}} data-save> <span>{{localize "SHOWRUNNER.Look.Numbers"}}</span></label>
-<label class="checkbox"><input type="checkbox" name="{{prefix}}.trail" {{checked style.trail}} data-save> <span>{{localize "SHOWRUNNER.Look.Trail"}}</span></label>
-</details>
-{{/if}}
-{{#if show.turns}}
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnFill"}}</label><div class="form-fields"><color-picker name="{{prefix}}.turnFill" value="{{style.turnFill}}" data-save></color-picker></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnColor"}}</label><div class="form-fields"><color-picker name="{{prefix}}.turnColor" value="{{style.turnColor}}" data-save></color-picker></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnGap"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.turnGap" value="{{style.turnGap}}" min="0" max="100" data-save></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnEdge"}}</label><div class="form-fields"><input type="number" name="{{prefix}}.turnEdge" value="{{style.turnEdge}}" min="0" max="100" data-save></div></div>
-<div class="form-group"><label>{{localize "SHOWRUNNER.Look.TurnEdgeColor"}}</label><div class="form-fields"><color-picker name="{{prefix}}.turnEdgeColor" value="{{style.turnEdgeColor}}" data-save></color-picker></div></div>
 {{/if}}

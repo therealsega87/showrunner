@@ -1,0 +1,5 @@
+<footer class="sr-footer">
+  <div><strong class="{{#if unsent}}sr-waiting{{/if}}">{{sendState}}</strong> <span>{{sendInfo}}</span></div>
+  <button type="button" data-action="refresh" data-tooltip="{{localize "SHOWRUNNER.Pieces.RefreshHint"}}"><i class="fa-solid fa-rotate"></i> {{localize "SHOWRUNNER.Pieces.Refresh"}}</button>
+  <button type="button" class="bright" data-action="sendObs" {{disabled (not total)}}><i class="fa-solid fa-paper-plane"></i> {{localize "SHOWRUNNER.Obs.Send"}}</button>
+</footer>

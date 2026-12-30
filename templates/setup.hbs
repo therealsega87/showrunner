@@ -1,0 +1,8 @@
+<div class="sr-small sr-setup">
+  <h3>{{title}}</h3>
+  <p class="hint">{{localize "SHOWRUNNER.Setup.Hint"}}</p>
+  {{#each steps}}
+  <div class="sr-step"><i class="fa-solid fa-fw {{#if ok}}fa-check sr-ok{{else}}fa-triangle-exclamation sr-warning{{/if}}"></i><div><strong>{{title}}</strong><span>{{text}}</span></div><button type="button" data-action="step" data-step="{{id}}" {{#unless ok}}class="bright"{{/unless}} {{disabled off}}>{{button}}</button></div>
+  {{/each}}
+  <label class="checkbox"><input type="checkbox" name="alone" {{checked alone}}> <span>{{localize "SHOWRUNNER.Setup.Alone"}}</span></label>
+</div>

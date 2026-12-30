@@ -1,0 +1,80 @@
+<section class="tab sr-tab {{tabs.overlays.cssClass}}" data-group="primary" data-tab="overlays">
+{{#each problems}}<p class="sr-notice"><span>{{text}}</span>{{#if button}}<button type="button" data-action="setup">{{button}}</button>{{/if}}</p>{{/each}}
+<div class="sr-editor">
+  <aside class="sr-left">
+    <button type="button" class="bright" data-action="addOverlay"><i class="fa-solid fa-plus"></i> {{localize "SHOWRUNNER.Pieces.Add"}}</button>
+    <div class="sr-list">
+      {{#each blocks}}
+      <div class="sr-row {{#if active}}active{{/if}}" data-id="{{id}}"><a data-action="select" data-id="{{id}}"><i class="fa-solid fa-fw {{icon}}"></i> <span>{{name}}</span>{{#if (gt count 1)}} <small>×{{count}}</small>{{/if}}</a>{{#if waiting}}<i class="fa-solid fa-circle sr-waiting" data-tooltip="{{localize "SHOWRUNNER.Pieces.NotSent"}}"></i>{{/if}}<button type="button" class="icon fa-solid fa-ellipsis-vertical sr-more" data-tooltip aria-label="{{localize "SHOWRUNNER.Pieces.More"}}"></button></div>
+      {{else}}<p class="hint">{{localize "SHOWRUNNER.Pieces.None"}}</p>{{/each}}
+    </div>
+    <div class="sr-bottom">
+      <details data-keep="avatars"><summary>{{localize "SHOWRUNNER.Avatar.Title"}} <small>{{avatarCount}}</small></summary>
+        <label>{{localize "SHOWRUNNER.Avatar.Folder"}}</label>
+        <file-picker name="avatarFolder" type="folder" value="{{avatarFolder}}"></file-picker>
+        {{#if noFolder}}<p class="hint sr-warning">{{localize "SHOWRUNNER.Avatar.NoFolder"}}</p>{{/if}}
+        {{#each avatars}}<div class="sr-avatar {{#if found}}found{{/if}}"><i class="fa-solid {{#if found}}fa-check{{else}}fa-minus{{/if}}"></i> <code>{{file}}</code>{{#unless found}} <small>{{localize "SHOWRUNNER.Avatar.Missing"}}</small>{{/unless}}</div>{{/each}}
+        <p class="hint">{{localize "SHOWRUNNER.Avatar.Hint"}}</p>
+      </details>
+      <div class="sr-buttons"><button type="button" data-action="importFile"><i class="fa-solid fa-file-import"></i> {{localize "SHOWRUNNER.Share.ImportShort"}}</button>
+      <button type="button" data-action="exportAll" {{disabled (not blocks.length)}}><i class="fa-solid fa-file-export"></i> {{localize "SHOWRUNNER.Share.ExportShort"}}</button></div>
+    </div>
+  </aside>
+
+  <section class="sr-middle">
+    <div class="sr-tools">
+      <button type="button" class="icon fa-solid fa-rotate-left" data-action="undo" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Undo"}}" {{disabled (not history.undo)}}></button>
+      <button type="button" class="icon fa-solid fa-rotate-right" data-action="redo" data-tooltip aria-label="{{localize "SHOWRUNNER.Card.Redo"}}" {{disabled (not history.redo)}}></button>
+      {{> "modules/showrunner/templates/seg.hbs" name="view" options=views value=view}}
+      <span class="sr-space"></span>
+      {{#if total}}<button type="button" data-action="tryBars"><i class="fa-solid fa-play"></i> {{localize "SHOWRUNNER.Pieces.TryBars"}}</button>{{/if}}
+    </div>
+    <div class="sr-preview"><div class="sr-preview-page"></div>{{#unless total}}<p>{{localize "SHOWRUNNER.Pieces.Empty"}}</p>{{/unless}}</div>
+    <p class="hint">{{localize "SHOWRUNNER.Pieces.PageHint"}}</p>
+    {{#if isChat}}<label class="checkbox"><input type="checkbox" name="sample" {{checked sample}}> <span>{{localize "SHOWRUNNER.Chat.Sample"}} <small>{{localize "SHOWRUNNER.Chat.SampleHint"}}</small></span></label>{{/if}}
+  </section>
+
+  <aside class="sr-right">
+    {{#if block}}
+    <input type="text" class="sr-name" name="name" value="{{block.name}}" data-save aria-label="{{localize "SHOWRUNNER.Block.Name"}}">
+    {{#if isCard}}<button type="button" class="bright" data-action="editCard"><i class="fa-solid fa-pen-ruler"></i> {{localize "SHOWRUNNER.Card.Edit"}}</button>
+    {{else}}{{> "modules/showrunner/templates/seg.hbs" name="side" options=sides value=side}}{{/if}}
+
+    {{#if content}}
+    {{#if isText}}<div class="sr-group"><h4>{{localize "SHOWRUNNER.Block.Text"}}</h4><input type="text" name="text" value="{{block.text}}" data-save></div>{{/if}}
+    {{#if isChat}}
+    {{#each kinds}}
+    <div class="sr-group"><h4>{{title}} <a data-action="showAll" data-list="{{id}}">{{localize "SHOWRUNNER.Chat.All"}}</a> <a data-action="showNone" data-list="{{id}}">{{localize "SHOWRUNNER.Chat.None"}}</a></h4>
+      {{#each list}}<label class="checkbox"><input type="checkbox" name="show" value="{{value}}" {{checked checked}} data-save> <span>{{label}}{{#if hint}}<small>{{hint}}</small>{{/if}}</span></label>{{/each}}</div>
+    {{/each}}
+    <p class="hint">{{localize "SHOWRUNNER.Block.Secrets"}}</p>
+    {{/if}}
+    {{#if hasActors}}
+    <div class="sr-group"><h4>{{localize "SHOWRUNNER.Block.Actors"}} <a data-action="wholeParty">{{localize "SHOWRUNNER.Block.Party"}}</a></h4>
+      {{#each actors}}<label class="checkbox"><input type="checkbox" name="actor" value="{{id}}" {{checked checked}} data-save> <span>{{name}}</span></label>{{else}}<p class="hint">{{localize "SHOWRUNNER.Block.NoActors"}}</p>{{/each}}</div>
+    {{/if}}
+    {{#if isData}}
+    <div class="sr-group"><h4>{{localize "SHOWRUNNER.Block.Fields"}}</h4>
+      {{#each chosen}}
+      <div class="sr-chosen"><span>{{label}}</span>
+        <button type="button" class="icon fa-solid fa-arrow-up" data-action="fieldUp" data-field="{{id}}" data-tooltip aria-label="{{localize "SHOWRUNNER.Block.Up"}}"></button>
+        <button type="button" class="icon fa-solid fa-xmark" data-action="removeField" data-field="{{id}}" data-tooltip aria-label="{{localize "SHOWRUNNER.Block.Remove"}}"></button></div>
+      {{else}}<p class="hint">{{localize "SHOWRUNNER.Block.NoFields"}}</p>{{/each}}</div>
+    <details class="sr-catalogue" data-keep="catalogue"><summary>{{localize "SHOWRUNNER.Block.Catalogue"}}</summary>{{> "modules/showrunner/templates/catalogue.hbs"}}</details>
+    {{/if}}
+    <div class="sr-group"><h4>{{localize "SHOWRUNNER.Block.General"}}</h4>
+      {{#if isChat}}<div class="form-group"><label>{{localize "SHOWRUNNER.Block.HowMany"}}</label><div class="form-fields"><input type="number" name="messages" value="{{block.messages}}" min="1" max="30" data-save></div></div>{{/if}}
+      <div class="form-group"><label>{{localize "SHOWRUNNER.Block.Size"}}</label><div class="form-fields"><input type="number" name="width" value="{{block.width}}" min="20" max="1920" data-save aria-label="{{localize "SHOWRUNNER.Images.Width"}}"><span>×</span><input type="number" name="height" value="{{block.height}}" min="20" max="1080" data-save aria-label="{{localize "SHOWRUNNER.Images.Height"}}"></div></div>
+      <label class="checkbox"><input type="checkbox" name="live" {{checked block.live}} data-save> <span>{{localize "SHOWRUNNER.Block.Live"}}<small>{{localize "SHOWRUNNER.Block.LiveHint"}}</small></span></label>
+    </div>
+    {{#if isData}}<button type="button" data-action="makeCard"><i class="fa-solid fa-id-card"></i> {{localize "SHOWRUNNER.Pieces.MakeCard"}}</button>{{/if}}
+    {{else}}
+    <div class="sr-look">
+    {{#if isChat}}{{> "modules/showrunner/templates/chat.hbs" chat=chat}}{{/if}}
+    {{#with look}}{{> "modules/showrunner/templates/look.hbs"}}{{/with}}
+    </div>
+    {{/if}}
+    {{else}}<p class="hint">{{localize "SHOWRUNNER.Pieces.Start"}}</p>{{/if}}
+  </aside>
+</div>
+</section>

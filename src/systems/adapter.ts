@@ -12,6 +12,8 @@ export interface Value {
   text?: string;
   /** 0 to 1, drawn as a bar. The text is what the bar writes on itself, when asked. */
   ratio?: number;
+  now?: number;
+  max?: number;
   /** Temporary points, as a part of the same maximum. */
   temp?: number;
   tempText?: string;
@@ -47,7 +49,7 @@ export function pretend(value: unknown, max: unknown, temp: unknown = 0): { valu
 export function bar(value: unknown, max: unknown, temp = 0): Value | null {
   if (typeof value !== 'number' || typeof max !== 'number' || max <= 0) return null;
   const part = (n: number): number => Math.min(1, Math.max(0, n / max));
-  return { ratio: part(value), temp: part(temp), text: `${value}/${max}`, tempText: temp > 0 ? `+${temp}` : '' };
+  return { ratio: part(value), now: value, max, temp: part(temp), text: `${value}/${max}`, tempText: temp > 0 ? `+${temp}` : '' };
 }
 
 /** Marked as defeated on the map: the same in every system. */

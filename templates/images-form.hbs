@@ -1,0 +1,10 @@
+<label class="checkbox"><input type="checkbox" name="on" {{checked images.on}}> <span>{{localize "SHOWRUNNER.Images.On"}}</span></label>
+<div class="sr-place" data-tooltip="{{localize "SHOWRUNNER.Images.PlaceHint"}}"><div class="sr-place-box"><img src="icons/svg/castle.svg" alt=""><span class="sr-place-corner"></span></div></div>
+<div class="sr-place-numbers"><label>{{localize "SHOWRUNNER.Images.X"}}<input type="number" name="x" value="{{images.x}}" min="0" max="{{maxX}}"></label><label>{{localize "SHOWRUNNER.Images.Y"}}<input type="number" name="y" value="{{images.y}}" min="0" max="{{maxY}}"></label><label>{{localize "SHOWRUNNER.Images.Width"}}<input type="number" name="width" value="{{images.width}}" min="0" max="{{maxX}}"></label><label>{{localize "SHOWRUNNER.Images.Height"}}<input type="number" name="height" value="{{images.height}}" min="0" max="{{maxY}}"></label></div>
+<label class="checkbox"><input type="checkbox" name="caption" {{checked images.caption}}> <span>{{localize "SHOWRUNNER.Images.Caption"}}</span></label>
+<label class="checkbox"><input type="checkbox" name="withWindow" {{checked images.withWindow}}> <span>{{localize "SHOWRUNNER.Images.WithWindow"}}</span></label>
+<div class="form-group"><label>{{localize "SHOWRUNNER.Images.Seconds"}}</label><div class="form-fields"><input type="number" class="sr-short" name="seconds" value="{{images.seconds}}" min="0" max="600"></div></div>
+<div class="sr-buttons">
+  <button type="button" data-action="testImage"><i class="fa-solid fa-play"></i> {{localize "SHOWRUNNER.Images.Test"}}</button>
+  <button type="button" data-action="hideImage"><i class="fa-solid fa-eye-slash"></i> {{localize "SHOWRUNNER.Images.Hide"}}</button>
+</div>

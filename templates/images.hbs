@@ -1,17 +1,4 @@
-<div class="sr-camera-body">
-  {{#unless observer}}<p class="notification warning">{{localize "SHOWRUNNER.Camera.NoObserver"}}</p>{{/unless}}
-  <label class="checkbox"><input type="checkbox" name="on" {{checked images.on}}> <span>{{localize "SHOWRUNNER.Images.On"}}</span></label>
-  <fieldset>
-    <legend>{{localize "SHOWRUNNER.Images.Place"}}</legend>
-    <div class="sr-place"><div class="sr-place-box"><i class="fa-solid fa-image" inert></i><span class="sr-place-corner"></span></div></div>
-    <div class="sr-place-numbers"><label>{{localize "SHOWRUNNER.Images.X"}}<input type="number" name="x" value="{{images.x}}" min="0" max="{{maxX}}"></label><label>{{localize "SHOWRUNNER.Images.Y"}}<input type="number" name="y" value="{{images.y}}" min="0" max="{{maxY}}"></label><label>{{localize "SHOWRUNNER.Images.Width"}}<input type="number" name="width" value="{{images.width}}" min="0" max="{{maxX}}"></label><label>{{localize "SHOWRUNNER.Images.Height"}}<input type="number" name="height" value="{{images.height}}" min="0" max="{{maxY}}"></label></div>
-    <p class="hint">{{localize "SHOWRUNNER.Images.PlaceHint"}}</p>
-  </fieldset>
-  <label class="checkbox"><input type="checkbox" name="caption" {{checked images.caption}}> <span>{{localize "SHOWRUNNER.Images.Caption"}}</span></label>
-  <label class="checkbox"><input type="checkbox" name="withWindow" {{checked images.withWindow}}> <span>{{localize "SHOWRUNNER.Images.WithWindow"}}</span></label>
-  <div class="form-group"><label for="sr-image-seconds">{{localize "SHOWRUNNER.Images.Seconds"}}</label><div class="form-fields"><input type="number" id="sr-image-seconds" name="seconds" value="{{images.seconds}}" min="0" max="600"></div></div>
-  <div class="sr-crop-copy">
-    <button type="button" data-action="test"><i class="fa-solid fa-flask"></i> {{localize "SHOWRUNNER.Images.Test"}}</button>
-    <button type="button" data-action="hide"><i class="fa-solid fa-eye-slash"></i> {{localize "SHOWRUNNER.Images.Hide"}}</button>
-  </div>
+<div class="sr-small">
+  {{#unless observer}}<p class="sr-notice"><span>{{localize "SHOWRUNNER.Setup.NoObserver"}}</span></p>{{/unless}}
+  {{> "modules/showrunner/templates/images-form.hbs"}}
 </div>

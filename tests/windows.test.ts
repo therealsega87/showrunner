@@ -10,7 +10,7 @@ it('never replaces a part of Foundry in our windows', () => {
   let fields = 0;
   for (const file of readdirSync(folder)) {
     // Fields, methods and getters: one step inside "return class", which is itself inside a function.
-    for (const [, name] of readFileSync(new URL(file, folder), 'utf8').matchAll(/^ {4}(?:async |get |set )?(\w+)(?:: [^=;(]+)?(?: = |\()/gm)) {
+    for (const [, name] of readFileSync(new URL(file, folder), 'utf8').matchAll(/^ {4}(?:async |get |set )?(\w+)(?:: [^=;(\n]+)?(?: = |\()/gm)) {
       if (['constructor', 'if', 'for', 'return'].includes(name)) continue;
       fields++;
       expect(FOUNDRY, `${file}: ${name}`).not.toContain(name);
