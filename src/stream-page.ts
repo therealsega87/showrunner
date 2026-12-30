@@ -1,3 +1,4 @@
+import { loadFonts } from './fonts.js';
 import { followRehearsal } from './rehearsal.js';
 import { type Piece } from './model.js';
 import { patchData, renderPiece, showLastMessages } from './render.js';
@@ -94,4 +95,6 @@ export function startStreamPage(): void {
   followRehearsal(() => { for (const { actorId } of readLayout().pieces) mark(actorId ?? undefined); });
   onStoreChange(() => { everything = true; schedule(); });
   schedule();
+  // The text takes the font by itself when it arrives, but the chat may have grown.
+  loadFonts().then(() => host.querySelectorAll<HTMLElement>('.sr-chat').forEach(showLastMessages), (error) => console.warn('Showrunner | Fonts not loaded', error));
 }

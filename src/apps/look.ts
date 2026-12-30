@@ -1,3 +1,4 @@
+import { allFonts } from '../fonts.js';
 import { CHAT_LOOKS, CHOICES, type BlockStyle, type ChatStyle } from '../model.js';
 import { MODULE_ID } from '../store.js';
 import { t } from '../systems/adapter.js';
@@ -6,17 +7,9 @@ import { adapter } from '../systems/index.js';
 /** Shared by the main window and the card editor. */
 export const PARTIALS = ['look', 'chat'].map((name) => `modules/${MODULE_ID}/templates/${name}.hbs`);
 
-/** Fonts every Foundry has, then the ones the GM added in Foundry's own Additional Fonts. */
-function fonts(): string[] {
-  const own = ['Signika', 'Modesto Condensed', 'Amiri', 'Bruno Ace'];
-  let added: string[] = [];
-  try { added = Object.keys(foundry.applications.settings.menus.FontConfig.getAvailableFontChoices()); } catch { /* Only ours. */ }
-  return [...new Set([...own, ...added])];
-}
-
 type Choice = { value: string; label: string };
 const choices = (key: keyof typeof CHOICES): Choice[] => CHOICES[key].map((value) => ({ value, label: t(`${key[0].toUpperCase()}${key.slice(1)}.${value}`) }));
-const fontChoices = (current: string[]): Choice[] => [...new Set([...fonts(), ...current])].map((value) => ({ value, label: value }));
+const fontChoices = (current: string[]): Choice[] => [...new Set([...allFonts(), ...current])].map((value) => ({ value, label: value }));
 
 export interface Shown { box?: boolean; text?: boolean; grid?: boolean; bar?: boolean; image?: boolean }
 export const look = (style: BlockStyle, show: Shown): object => ({
